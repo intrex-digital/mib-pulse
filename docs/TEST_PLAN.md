@@ -1,0 +1,103 @@
+# Test Plan
+
+What "working" means for MibPulse. A feature works when its checks pass. Targets
+come from `PRD.md` and are still *(proposed)*.
+
+## How to Test
+
+- **Automated tests:** run on every change, using simulated SNMP devices.
+- **Lab tests:** real devices that are safe to unplug and reboot. Never test device
+  changes on the production network.
+- **Load test:** 1,000 simulated devices, including some slow and dead ones.
+- Use made-up client data.
+- Record each run with date, build and failures.
+
+## Login and Access
+
+- [ ] A user can log in and log out
+- [ ] Invalid credentials show an error without saying which part was wrong
+- [ ] Repeated failed logins are limited
+- [ ] Logged-out users cannot reach any page or API, except the login
+- [ ] A wrong or reused TOTP code is refused
+- [ ] Each of the five roles can do only what it is allowed to, also through the API
+- [ ] A user limited to one site cannot see or change another site's devices
+- [ ] A suspended user's sessions and tokens stop working
+- [ ] Logins, role changes and device changes appear in the audit log
+
+## Devices and Discovery
+
+- [ ] A v2c device and a v3 (authPriv) device can be added
+- [ ] Wrong credentials and unreachable devices show a clear error
+- [ ] A duplicate device is refused
+- [ ] Device type and interfaces are discovered; unknown types still work
+- [ ] A new device shows traffic within 5 minutes
+- [ ] Saved credentials never appear in the UI, API, logs or errors
+
+## Polling and Graphs
+
+- [ ] Up/down is polled every 30 s and traffic every 60 s
+- [ ] Traffic matches the device's own counters closely
+- [ ] A counter wrap or device reboot causes no false spike
+- [ ] A slow or dead device does not delay other devices
+- [ ] Missing data shows as a gap and Unknown, never as zero or Up
+- [ ] CPU, memory and temperature show where the device reports them
+- [ ] Traps and informs are received and linked to the right device
+- [ ] A malformed trap or hostile device name causes no error or script execution
+
+## Alerts
+
+- [ ] A device or link going down raises an alert within 2 minutes
+- [ ] Recovery resolves the alert and sends a message
+- [ ] A flapping link does not send repeated alerts
+- [ ] Email and Telegram alerts arrive with the right device and fault
+- [ ] Acknowledge works from the web app and Telegram, and updates the message
+- [ ] An unlinked or unauthorised Telegram user cannot acknowledge
+- [ ] If Telegram or email is unavailable, delivery is retried and the failure shown
+
+## Dashboard
+
+- [ ] Figures match the device and alert lists
+- [ ] Updates arrive without reloading
+- [ ] Losing the connection shows a banner and the time of the last data
+
+## Load and Reliability
+
+- [ ] 1,000 devices are polled with no missed cycles for 24 hours
+- [ ] Alerts still arrive within 2 minutes under that load
+- [ ] Restarting any one service loses no queued alerts
+- [ ] The outside check reports when the server is down
+- [ ] Backup, restore, update and rollback all work
+
+## Interface
+
+Test at these widths, in dark and light themes:
+
+- [ ] 375 px (phone)
+- [ ] 768 px (tablet)
+- [ ] 1440 px (desktop)
+- [ ] 1920 × 1080 (TV wallboard)
+
+Also:
+
+- [ ] Loading, empty, error and success states appear where needed
+- [ ] Every action can be done with the keyboard, with visible focus
+- [ ] Text contrast is at least 4.5:1
+- [ ] Status is clear without relying on colour
+
+## Later Releases
+
+Expand these into full checks when each phase starts.
+
+- [ ] **OLT:** ONU status and light levels match the OLT for each vendor
+- [ ] **Fault grouping:** a fibre cut and a power outage each give one correct alert
+- [ ] **Sync:** an empty or damaged sheet does not wipe or overwrite good records
+- [ ] **Privacy:** client details are masked for roles without permission
+- [ ] **Maps:** link direction, rates and colours match the interface graphs
+- [ ] **IPAM:** duplicate IPs, overlaps and nearly full pools are flagged
+- [ ] **Configuration:** a change is backed up and shown line by line
+- [ ] **Advanced features:** flows, BGP, diagnostics and approved actions have checks
+
+## Release Gate
+
+Release only when automated tests pass, every check above for that release passes,
+and no known data-loss or security fault is open.

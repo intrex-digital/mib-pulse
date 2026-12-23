@@ -1,0 +1,119 @@
+# Security Requirements
+
+MibPulse holds credentials for network devices and contact details of clients. A
+flaw in it can expose the whole network. These requirements apply from the first
+task. Items marked *(proposed)* need your confirmation.
+
+## Main Risks
+
+| Risk | Defence |
+| --- | --- |
+| Device credentials are stolen | Encryption, least privilege, no secrets in logs |
+| Someone changes a device without permission | Server-side checks, confirmation, audit |
+| Client details leak | Role-based masking, limited sharing |
+| Text from a device runs as code | Escaping, content security policy |
+| Command injection | Argument lists, validation |
+| MibPulse is used to reach internal services | Limits on diagnostics, webhooks and imports |
+| Fake traps or a flood hides a real fault | Source checks, rate limits |
+
+## Authentication
+
+- Every page, API and WebSocket requires login, except the login itself, approved
+  embeds and status pages, and the Telegram webhook.
+- Passwords are stored with Django's salted hashing. Failed logins are limited.
+- TOTP is required for Super Admin and NOC Lead *(proposed)*.
+- Session cookies are `Secure`, `HttpOnly` and `SameSite`, with CSRF protection and
+  an idle timeout.
+- API tokens are stored hashed, scoped, expiring and revocable.
+
+## Authorization
+
+- The server checks role and site scope on every request, live message, export and
+  bot command. The UI is never trusted to do it.
+- Users see and act only on what their role and sites allow.
+- Telegram actions need a linked, active user with permission.
+- High-risk changes need two-person approval once remediation is built.
+
+## Secrets
+
+- Never in frontend code, source control, images, logs, errors or API responses.
+- Device passwords, community strings and keys are encrypted in the database. The
+  encryption key is a mounted secret and is backed up separately.
+- The UI can replace a saved secret but never read it back.
+- The Google service account can only read the needed sheet. The RADIUS database
+  account is read-only.
+
+## Device Access
+
+- Prefer SNMPv3 with authentication and privacy. SNMP v1 and v2c send community
+  strings in clear text, so use them only on a management network.
+- Use read-only SNMP and device accounts unless a change needs more.
+- Verify SSH host keys. Telnet is off unless an administrator enables it per device.
+- Traps and flows are accepted only from known devices and are rate limited. They
+  can be spoofed, so confirm a serious fault by polling.
+- Port scans and probes run only against authorised address ranges.
+
+## Database
+
+- Use the Django ORM or parameterised queries only.
+- Each service has its own account with only the rights it needs *(proposed)*.
+- PostgreSQL and Redis need passwords and are not reachable from outside the server.
+- The audit log is append-only for the application.
+- Backups are encrypted, kept off the server and restore-tested.
+
+## Input
+
+- Validate type, length and format on the server.
+- Treat SNMP strings, syslog text, traps, sheet rows and RADIUS data as untrusted.
+  Escape them in the UI and in Telegram HTML messages.
+- Never build a shell or CLI command by joining unchecked text.
+- Escape exported CSV cells that begin with `=`, `+`, `-` or `@`.
+
+## APIs
+
+- TLS for all web traffic.
+- Validate every request body and parameter, and allow only expected fields.
+- Limit request size and rate, especially for login, tokens and webhooks.
+- Check the Telegram webhook secret.
+- Outgoing webhooks and URL probes cannot reach MibPulse's own services or
+  cloud metadata addresses.
+- Embed and status page tokens are read-only, expiring and revocable, and show no
+  client details.
+
+## File Uploads
+
+Uploads include MIB files, driver and template files, map images and imports.
+
+- Check the file type by content, and limit size and row count.
+- Generate the stored filename. Never use an uploaded name as a path.
+- Store uploads outside the code and web root, and never run them.
+- Parse YAML with safe loading only. Only Super Admin can add drivers.
+- Do not accept SVG as a map image *(proposed)*.
+
+## Running the Server
+
+- `DEBUG` is off in production.
+- Containers run as non-root with the fewest permissions that work.
+- Only the proxy and the trap and flow receivers accept outside connections.
+- Device configuration backups may contain passwords. Encrypt them and limit who
+  can view them.
+
+## Privacy
+
+- Collect only the client data a feature needs.
+- Mask phone, email and address unless the role needs them.
+- Send client details only to approved Telegram groups or users.
+- Set retention periods for client data, logs and audit records.
+
+## Supply Chain
+
+- Pin dependencies and image versions, and commit lock files.
+- Scan dependencies, images and secrets in CI.
+
+## Before Each Release
+
+- [ ] Security review of changed features
+- [ ] Permission tests pass for every role and site
+- [ ] No known high or critical vulnerability
+- [ ] No secrets or real client data in the repository or images
+- [ ] Checks in `TEST_PLAN.md` pass

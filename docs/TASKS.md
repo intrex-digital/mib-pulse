@@ -1,0 +1,109 @@
+# Tasks
+
+Do one task at a time, in order:
+
+```
+Pick task → Plan → Implement → Test → Review → Mark complete → Next task
+```
+
+A task is complete when it meets the Definition of Done in `RULES.md`. Split any
+task that is too big to review in one sitting. Phases 1 to 5 make up the MVP.
+Phases 6 to 9 are outlines: break them into smaller tasks when you reach them.
+
+## Phase 1: Setup
+
+Exit: the empty app starts with one command and CI passes.
+
+- [ ] TASK-001 Initialize the Git repository with the folder structure and rule files
+- [ ] TASK-002 Set up Django 5.2 and Django REST Framework
+- [ ] TASK-003 Set up React, Vite and TypeScript in strict mode
+- [ ] TASK-004 Configure Tailwind with the `DESIGN.md` colour tokens
+- [ ] TASK-005 Create the Docker Compose stack: PostgreSQL with TimescaleDB, PgBouncer, two Redis instances, proxy
+- [ ] TASK-006 Configure linting, pytest, Vitest and CI
+- [ ] TASK-007 Set up secrets from mounted files and structured logs
+
+## Phase 2: Login and access
+
+Exit: each role sees and does only what it is allowed to.
+
+- [ ] TASK-008 Create the user model, login and logout with secure sessions
+- [ ] TASK-009 Add the five roles, sites and server-side permission checks
+- [ ] TASK-010 Add the audit log
+- [ ] TASK-011 Add TOTP two-step login
+- [ ] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
+- [ ] TASK-013 Build the login and user management screens
+- [ ] TASK-014 Test permissions for every role
+
+## Phase 3: Devices and polling
+
+Exit: a test device appears with status and live traffic graphs.
+
+- [ ] TASK-015 Create device, interface and site tables, with encrypted credentials
+- [ ] TASK-016 Build device add, edit and list
+- [ ] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
+- [ ] TASK-018 Discover device type and interfaces using sysObjectID and device templates
+- [ ] TASK-019 Build the polling scheduler and poller service
+- [ ] TASK-020 Add the Redis Streams writer with counter wrap and reset math
+- [ ] TASK-021 Create metric hypertables, retention and compression (needs history periods)
+- [ ] TASK-022 Collect device and interface up/down
+- [ ] TASK-023 Collect interface traffic, errors and discards
+- [ ] TASK-024 Collect CPU, memory and temperature
+- [ ] TASK-025 Build device and interface pages with history graphs
+- [ ] TASK-026 Receive SNMP traps
+
+## Phase 4: Alerts
+
+Exit: a disconnected test link raises one alert within 2 minutes.
+
+- [ ] TASK-027 Create alert rules, alert states and history
+- [ ] TASK-028 Raise and resolve alerts for up/down and thresholds, without repeats while a link flaps
+- [ ] TASK-029 Send email alerts
+- [ ] TASK-030 Send Telegram alerts and link Telegram accounts to users
+- [ ] TASK-031 Add acknowledge in the web app and in Telegram
+- [ ] TASK-032 Build the alert list screen
+
+Note for TASK-031: a Telegram webhook needs an HTTPS address that Telegram can
+reach from the internet. If the server must stay private, use long polling instead.
+
+## Phase 5: Dashboard and release
+
+Exit: all MVP success criteria in `PRD.md` are met.
+
+- [ ] TASK-033 Build the dashboard with live updates
+- [ ] TASK-034 Monitor MibPulse's own services and add an outside server check
+- [ ] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
+- [ ] TASK-036 Test restoring from a backup
+- [ ] TASK-037 Load test polling and alerts with 1,000 devices
+- [ ] TASK-038 Run a security review and fix findings
+- [ ] TASK-039 Pilot on a few real devices, then release the MVP
+
+## Phase 6: OLT and subscribers
+
+Needs OLT brands, models, firmware versions and the ONU count.
+
+- [ ] TASK-040 Define the OLT driver format and build the first driver
+- [ ] TASK-041 Collect ONU status and optical levels
+- [ ] TASK-042 Sync Google Sheets and RADIUS with quarantine for bad rows
+- [ ] TASK-043 Group LOS and dying-gasp faults
+- [ ] TASK-044 Complete the Telegram bot with client details by role
+- [ ] TASK-045 Add drivers for the other OLT vendors, one at a time
+
+## Phase 7: Topology and maps
+
+- [ ] TASK-046 Discover neighbours with LLDP and CDP
+- [ ] TASK-047 Build the weather map and map editor
+- [ ] TASK-048 Suppress downstream alerts using parent and child links
+
+## Phase 8: IPAM and configuration
+
+- [ ] TASK-049 Build the IPv4 and IPv6 inventory with conflict checks
+- [ ] TASK-050 Back up device configurations and show changes
+
+## Phase 9: Advanced features
+
+- [ ] TASK-051 Add flow analytics
+- [ ] TASK-052 Add gNMI and NETCONF
+- [ ] TASK-053 Add BGP and RPKI monitoring
+- [ ] TASK-054 Add diagnostics, DNS and mail checks
+- [ ] TASK-055 Add baselines and approved remediation actions
+- [ ] TASK-056 Plan the remaining `PRD.md` features, including SNMP v1 and SSO

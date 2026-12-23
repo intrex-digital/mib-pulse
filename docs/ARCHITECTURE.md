@@ -1,0 +1,177 @@
+# Architecture
+
+How MibPulse works. What it does and why is in `PRD.md`.
+
+**Status:** Draft, 2026-12-23. Items marked *(proposed)* need your confirmation.
+
+## Frontend
+React + TypeScript, built with Vite.
+
+| Need | Library |
+| --- | --- |
+| Server data and polling | TanStack Query |
+| Map editor and selection state | Zustand |
+| Large tables (ONU, IPAM) | TanStack Table |
+| Traffic and optical graphs | ECharts |
+| Weather and topology maps | HTML5 Canvas / SVG |
+
+## Styling
+Tailwind CSS v4 with dark-mode NOC colour tokens and Lucide icons.
+
+## Backend
+Django 5.2 LTS + Django REST Framework.
+
+| Job | Runs on |
+| --- | --- |
+| REST API, admin, webhooks | Gunicorn |
+| Live updates (WebSocket / SSE) | Django Channels + Daphne |
+| Scheduled jobs (sync, backups, conflict scans) | Celery + django-celery-beat |
+| SNMP polling | Separate async Python service *(proposed: not Celery)* |
+| Traps and informs | Async receiver on UDP 162 |
+| Correlation and alert dispatch | Redis Streams consumers |
+| Ping, traceroute and other diagnostics | Isolated diagnostic worker |
+| NetFlow, IPFIX, sFlow, gNMI (later) | Python first, Go or Rust if load tests require it |
+
+## Database
+- **PostgreSQL 17 or 18** *(proposed)*: inventory, users, alerts, IPAM and audit log.
+  IP data uses native `CIDR` / `INET` types with GiST indexes.
+- **TimescaleDB:** interface, resource and optical metrics, with compression and
+  continuous aggregates.
+- **PgBouncer:** transaction pooling for web and workers. Django sets
+  `DISABLE_SERVER_SIDE_CURSORS = True`.
+- **Redis or Valkey**, as two instances *(proposed)*:
+
+| Instance | Holds | Policy |
+| --- | --- | --- |
+| Cache | Django cache, Channels layer | May evict |
+| Durable | Celery broker and results, streams, correlation windows, rate limits | Never evicts, saved to disk |
+
+## Authentication
+- Django users with roles and permissions, checked on the server for every request.
+- UI: secure session cookies with CSRF protection *(proposed)*.
+- Scripts and integrations: scoped, revocable API tokens.
+- MFA with TOTP. SSO (OIDC / SAML) in a later release.
+- Embeds: read-only, expiring tokens limited to one dashboard or map.
+- Telegram: webhook secret checked; each Telegram account linked to a user.
+
+## Deployment
+Docker Compose on our own server, with pinned image versions and health checks.
+
+- Nginx or Caddy terminates TLS and routes HTTP and WebSocket traffic.
+- Trap and flow receivers use host networking *(proposed)*, so device source
+  addresses are kept.
+- Only the diagnostic worker gets raw network permission.
+- `scripts/mibpulse.sh` handles setup, backup, update, rollback and status.
+
+## Architecture
+
+```
+User (browser, TV wallboard)
+  ↓ HTTPS / WebSocket
+Nginx or Caddy
+  ↓                        ↓
+Django API (Gunicorn)    Channels (Daphne)
+  ↓                        ↑ live events
+PgBouncer                Redis
+  ↓                        ↑
+PostgreSQL + TimescaleDB ← Writers and correlation workers
+                             ↑
+                           Redis Streams
+                             ↑
+              Poller · Trap receiver · Flow collector
+                             ↑
+          Routers · Switches · Firewalls · OLTs · ONUs · UPS
+```
+
+### Polling flow
+```
+Scheduler → Poller → Device
+                       ↓ raw values
+                  Redis Streams
+                       ↓
+     Writer (counter wrap/reset math, batch insert) → TimescaleDB
+                       ↓
+     Rules (thresholds, state changes) → Alert engine
+```
+
+### Alert flow
+```
+State change or trap
+  → 45 s correlation window (LOS vs. dying gasp, flapping)
+  → Root-cause suppression (parent / child)
+  → One alert, with affected clients
+  → Telegram / email
+  → Acknowledge → message updated, action audited
+```
+
+### Sync flow
+```
+Google Sheets + RADIUS (read only)
+  → compare row hashes → quarantine bad or suspicious changes → PostgreSQL
+```
+
+## Folder Structure
+
+```
+mibpulse/
+├── frontend/
+│   └── src/
+│       ├── app/            shell, routing
+│       ├── components/     reusable UI
+│       ├── features/       devices, alerts, olt, maps, ipam, ...
+│       ├── services/       API and WebSocket calls
+│       ├── lib/
+│       ├── types/
+│       └── utils/
+├── backend/
+│   ├── config/             Django settings, URLs
+│   ├── apps/               accounts, audit, devices, metrics, alerts, olt,
+│   │                       subscribers, topology, ipam, configs
+│   ├── collectors/         poller, traps, flows
+│   ├── workers/            writers, correlation, diagnostics
+│   └── integrations/       telegram, email, sheets, radius
+├── drivers/                vendor YAML files and device templates
+├── deploy/                 Compose files, proxy config
+├── scripts/                mibpulse.sh
+└── tests/
+    ├── unit/
+    ├── integration/        simulated SNMP devices
+    └── load/               1,000 devices
+```
+
+## Architectural Rules
+
+### Layers
+- UI components contain no business or database logic.
+- The UI reaches the backend only through `src/services`.
+- API views stay thin; business logic lives in each app's services.
+- Only collectors, diagnostics and device actions talk to network devices.
+- Vendor differences go in driver files, not in `if vendor == ...` code.
+
+### Security
+- Every permission and site scope is checked on the server.
+- Device passwords, community strings and keys are encrypted; the encryption key
+  comes from a mounted secret, not the database or source code.
+- Secrets never appear in logs, errors or API responses.
+- Device changes need permission, confirmation and an audit entry.
+- Never build a shell or CLI command by joining unchecked text.
+- Treat SNMP strings, syslog text and traps as untrusted input.
+
+### Reliability
+- A slow or dead device never delays polling of others.
+- Web requests never poll devices directly; they queue a job.
+- A failed sync keeps the last good data.
+- Store all times in UTC; show them in the user's time zone.
+- MibPulse monitors its own services, and an outside check reports if the whole
+  server is down *(proposed)*.
+
+### Data
+- Raw metrics are kept for a limited time and summarised for longer
+  *(periods to be decided)*.
+- Schema changes go through Django migrations, with a backup first.
+
+## Open Points
+
+- Server size: depends on port count, ONU count and history retention.
+- Whether remote pollers are needed in an early release.
+- OLT brands and models, which decide the first drivers.
