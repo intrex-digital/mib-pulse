@@ -1,11 +1,14 @@
 asgiref==3.14.0
+cffi==2.1.1
 colorama==0.4.6
+cryptography==51.0.1
 Django==5.2.20
 djangorestframework==3.18.3
 gunicorn==27.0.1
 iniconfig==2.3.1
 packaging==26.4
 pluggy==1.7.0
+pycparser==3.12
 psycopg==3.3.10
 psycopg-binary==3.3.10
 Pygments==2.21.1

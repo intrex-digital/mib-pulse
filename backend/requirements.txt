@@ -2,6 +2,8 @@
 Django==5.2.20
 # Django REST Framework provides the backend API toolkit (BSD-3-Clause).
 djangorestframework==3.18.3
+# Fernet encrypts authenticator secrets at rest (Apache-2.0 OR BSD-3-Clause).
+cryptography==51.0.1
 # Gunicorn serves Django over WSGI in the application container (MIT).
 gunicorn==27.0.1
 # Psycopg connects Django to PostgreSQL; binary wheels include libpq (LGPL-3.0-only).

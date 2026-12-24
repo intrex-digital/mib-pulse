@@ -33,7 +33,7 @@ Exit: each role sees and does only what it is allowed to.
 - [x] TASK-008 Create the user model, login and logout with secure sessions
 - [x] TASK-009 Add the five roles, sites and server-side permission checks
 - [x] TASK-010 Add the audit log
-- [ ] TASK-011 Add TOTP two-step login
+- [x] TASK-011 Add TOTP two-step login
 - [ ] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
 - [ ] TASK-013 Build the login and user management screens
 - [ ] TASK-014 Test permissions for every role
@@ -48,6 +48,11 @@ Audit events are immutable through the application and viewable only by Super
 Admin. Future mutation services must record events with
 `apps.audit.services.record_event`; device events will be added with device
 management.
+
+TASK-011 provides optional TOTP enrollment for every role, a time-limited
+password-login challenge, one-time recovery codes, and encrypted authenticator
+secrets. Users who enable TOTP must complete a second factor at app and Django
+admin login.
 
 ## Phase 3: Devices and polling
 

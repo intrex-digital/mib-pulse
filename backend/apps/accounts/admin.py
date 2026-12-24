@@ -6,6 +6,7 @@ from django.forms import ModelForm
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpRequest
 
+from apps.accounts.admin_forms import TOTPAdminAuthenticationForm
 from apps.accounts.models import Site, User
 from apps.accounts.permissions import Capability, has_capability
 from apps.audit.services import record_event
@@ -222,3 +223,5 @@ class SiteAdmin(admin.ModelAdmin):
 
 
 admin.site.register(User, AccountsUserAdmin)
+admin.site.login_form = TOTPAdminAuthenticationForm
+admin.site.login_template = "accounts/admin_login.html"

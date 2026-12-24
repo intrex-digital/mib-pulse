@@ -14,6 +14,15 @@ backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.lock
 $env:DJANGO_DEBUG = "true"
 $env:SQLITE_DB_PATH = "backend\mibpulse.sqlite3"
 $env:DJANGO_SECRET_KEY = (& backend\.venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
+New-Item -ItemType Directory -Force secrets | Out-Null
+if (!(Test-Path secrets\totp_encryption_key)) {
+    $totpKey = & backend\.venv\Scripts\python.exe -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+    if ($LASTEXITCODE -ne 0 -or !$totpKey) {
+        throw "Could not generate the TOTP encryption key."
+    }
+    Set-Content secrets\totp_encryption_key -Value $totpKey -NoNewline -Encoding Ascii
+}
+$env:TOTP_ENCRYPTION_KEY_FILE = (Resolve-Path secrets\totp_encryption_key).Path
 backend\.venv\Scripts\python.exe backend\manage.py migrate
 backend\.venv\Scripts\python.exe backend\manage.py runserver
 ```
@@ -30,11 +39,23 @@ secure cookies for local browser testing. Compose reads the Django key and
 database password from mounted files; standalone local development may set
 `DJANGO_SECRET_KEY` and `DB_PASSWORD` directly. Django logs JSON to stderr with
 standard fields and structured `extra` context.
+Keep `TOTP_ENCRYPTION_KEY` stable and backed up after users enroll an
+authenticator; changing it makes stored TOTP secrets unreadable.
 
 The authentication API is under `/api/auth/`: fetch `csrf/` before sending
 JSON `identifier` and `password` to `login/`, then send the returned CSRF token
 in the `X-CSRFToken` header for login and `logout/`. The identifier accepts a
 username or, when one is set, a unique email address.
+
+TOTP is optional. While signed in, `GET totp/status/` reports enrollment state;
+`POST totp/setup/` accepts the current password and returns a provisioning URI
+and secret for authenticator enrollment. Confirm it with a code at
+`POST totp/enable/` and save the one-time recovery codes in that response.
+TOTP-enabled password logins return `totpRequired`; complete them by posting a
+code or recovery code to `POST login/totp/`. Disable enrollment with the
+password and a current TOTP or recovery code at `POST totp/disable/`. All
+mutating requests require CSRF. Django admin login also requires the second
+factor for enrolled accounts.
 
 ## Checks
 

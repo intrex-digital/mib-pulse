@@ -30,6 +30,11 @@ class User(AbstractUser):
         default=UserRole.READ_ONLY_VIEWER,
     )
     sites = models.ManyToManyField(Site, blank=True, related_name="users")
+    totp_secret_encrypted = models.TextField(blank=True)
+    totp_pending_secret_encrypted = models.TextField(blank=True)
+    totp_pending_expires_at = models.DateTimeField(null=True, blank=True)
+    totp_last_step = models.BigIntegerField(null=True, blank=True)
+    totp_recovery_code_hashes = models.JSONField(default=list, blank=True)
 
     class Meta(AbstractUser.Meta):
         constraints = [
@@ -48,6 +53,10 @@ class User(AbstractUser):
         if self.email:
             self.email = self.email.strip().casefold()
         super().save(*args, **kwargs)
+
+    @property
+    def totp_enabled(self) -> bool:
+        return bool(self.totp_secret_encrypted)
 
 
 class LoginAttempt(models.Model):

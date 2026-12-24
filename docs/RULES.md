@@ -49,7 +49,9 @@ The rulebook for anyone, human or AI, writing code for MibPulse.
 ## Security
 
 - Never put passwords, community strings, keys or tokens in source code, logs,
-  errors or API responses. Store device credentials encrypted.
+  errors or general API responses. Return a newly generated TOTP secret and
+  recovery codes only once to the authenticated user during setup. Store device
+  credentials and TOTP secrets encrypted.
 - Validate all input on the server, even if the UI already checked it.
 - Verify permissions and site scope on the server for every request.
 - Treat SNMP strings, syslog text, traps and imported sheet rows as untrusted.

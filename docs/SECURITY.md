@@ -23,7 +23,11 @@ task. Items marked *(proposed)* need your confirmation.
 - Passwords are stored with Django's salted hashing. Failed logins are limited.
 - Five failures for the same identifier and client within 15 minutes trigger a
   15-minute lockout; attempt records store only a keyed hash and expire after a day.
-- TOTP is required for Super Admin and NOC Lead *(proposed)*.
+- TOTP is optional for every role. Once enabled, the authenticator code or an
+  unused recovery code is required after the password in both app and Django
+  admin login.
+- Setting up or disabling TOTP requires the account password. Setup secrets are
+  encrypted at rest; recovery codes are shown once and stored only as hashes.
 - Session cookies are `Secure`, `HttpOnly` and `SameSite`, with CSRF protection and
   a 30-minute idle timeout.
 - API tokens are stored hashed, scoped, expiring and revocable.
@@ -56,12 +60,16 @@ task. Items marked *(proposed)* need your confirmation.
 
 ## Secrets
 
-- Never in frontend code, source control, images, logs, errors or API responses.
+- Never in frontend code, source control, images, logs, errors or general API
+  responses. Only show a newly generated TOTP provisioning secret and recovery
+  codes once to the authenticated user during setup; never return stored values.
 - Compose reads the Django signing key and database/Redis credentials from
   read-only file-backed secrets. Keep local secret files outside Git and Docker
   build contexts; use a production secret manager for network-accessible
   deployments. Direct environment values are supported only for local Django
   development.
+- `TOTP_ENCRYPTION_KEY` is a separate mounted secret. Keep it stable and backed
+  up; losing or rotating it makes enrolled authenticator secrets unreadable.
 - Device passwords, community strings and keys are encrypted in the database. The
   encryption key is a mounted secret and is backed up separately.
 - The UI can replace a saved secret but never read it back.

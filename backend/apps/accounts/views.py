@@ -7,6 +7,7 @@ from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 
+from apps.accounts.mfa import begin_totp_challenge, clear_totp_challenge
 from apps.audit.services import record_event
 
 MAX_IDENTIFIER_LENGTH = 254
@@ -59,7 +60,21 @@ def login_view(request: HttpRequest) -> JsonResponse:
             status=401,
         )
 
-    login(request, user)
+    if user.totp_enabled:
+        if request.user.is_authenticated:
+            previous_user = request.user
+            record_event(
+                actor=previous_user,
+                action="auth.logout",
+                target_type="user",
+                target_id=previous_user.pk,
+                target_label=previous_user.get_username(),
+            )
+            logout(request)
+        begin_totp_challenge(request, user)
+        return JsonResponse({"totpRequired": True})
+
+    clear_totp_challenge(request)
     record_event(
         actor=user,
         action="auth.login",
@@ -67,6 +82,7 @@ def login_view(request: HttpRequest) -> JsonResponse:
         target_id=user.pk,
         target_label=user.get_username(),
     )
+    login(request, user)
     return JsonResponse(
         {"user": {"id": user.pk, "username": user.get_username()}},
     )

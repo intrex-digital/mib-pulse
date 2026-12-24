@@ -27,7 +27,11 @@ come from `PRD.md` and are still *(proposed)*.
 - [x] Site permissions and queryset scoping enforce assigned active sites;
   unassigned users have no site-scoped access
 - [ ] Logged-out users cannot reach any page or API, except the login
-- [ ] A wrong or reused TOTP code is refused
+- [x] A wrong or reused TOTP code is refused
+- [x] TOTP cannot be bypassed through Django admin login
+- [x] TOTP enrollment is optional, encrypted at rest, and recovery codes are
+  single-use
+- [x] Repeated TOTP failures are rate-limited
 - [ ] Each of the five roles can do only what it is allowed to, also through the API
 - [ ] A user limited to one site cannot see or change another site's devices
 - [ ] A suspended user's sessions and tokens stop working

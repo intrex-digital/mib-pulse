@@ -190,3 +190,17 @@ mutation services must write through `apps.audit.services.record_event`.
 **Reason:** Snapshot identities remain meaningful after a user or target is
 deleted. Application-level immutability and avoiding secrets in event details
 protect the audit trail.
+
+## ADR-020: Optional TOTP with recovery codes
+**Status:** Accepted (2026-12-24)
+
+**Decision:** Let users of any role opt into TOTP. Once enabled, require a valid
+time-based code or an unused recovery code after password authentication in the
+app and Django admin.
+
+Encrypt authenticator secrets with the separately mounted
+`TOTP_ENCRYPTION_KEY`; store recovery codes only as hashes.
+
+**Reason:** Optional enrollment matches the user's policy choice while
+strengthening accounts that opt in. Recovery codes support account access when
+an authenticator is unavailable without storing reusable plaintext codes.

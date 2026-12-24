@@ -45,6 +45,13 @@ $djangoKey = & python -c "import secrets; print(secrets.token_urlsafe(50))"
 if ($LASTEXITCODE -ne 0 -or !$djangoKey) {
     throw "Could not generate the Django secret key."
 }
+if (!(Test-Path secrets\totp_encryption_key)) {
+    $totpEncryptionKey = & python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+    if ($LASTEXITCODE -ne 0 -or !$totpEncryptionKey) {
+        throw "Could not generate the TOTP encryption key."
+    }
+    Set-Content secrets\totp_encryption_key -Value $totpEncryptionKey -NoNewline -Encoding Ascii
+}
 
 Set-Content secrets\postgres_password -Value $postgresPassword -NoNewline -Encoding Ascii
 Set-Content secrets\db_app_password -Value $dbAppPassword -NoNewline -Encoding Ascii
@@ -87,21 +94,24 @@ durable data.
 The cache Redis uses bounded memory and eviction without persistence. The
 durable Redis uses AOF persistence, a dedicated volume, and `noeviction`.
 Neither Redis nor PostgreSQL/PgBouncer publishes a host port.
-The Django signing key, PostgreSQL passwords, PgBouncer auth list and Redis
-configuration are mounted from `secrets/`, which is ignored by Git and excluded
-from Docker build contexts. Django reads `DJANGO_SECRET_KEY_FILE` and
-`DB_PASSWORD_FILE`; local development can still use their environment-variable
-counterparts.
+The Django signing key, TOTP encryption key, PostgreSQL passwords, PgBouncer
+auth list and Redis configuration are mounted from `secrets/`, which is ignored
+by Git and excluded from Docker build contexts. Django reads
+`DJANGO_SECRET_KEY_FILE`, `TOTP_ENCRYPTION_KEY_FILE` and `DB_PASSWORD_FILE`;
+local development can still use their environment-variable counterparts. Keep
+the TOTP encryption key stable and backed up; losing or rotating it prevents
+authenticator secrets from being decrypted.
 
 Django application logs are newline-delimited JSON on standard error.
 They include a UTC timestamp, level, logger, message and safe structured
 `extra` fields. Sensitive extra-field names are redacted; do not put secrets in
 log messages.
 
-If upgrading a previously initialized TASK-005 database, reuse its existing
+If upgrading a previously initialized database, reuse its existing
 `POSTGRES_PASSWORD`, `DB_APP_PASSWORD` and `DJANGO_SECRET_KEY` values when
-creating the matching files under `secrets/`. Changing a secret file does not
-rotate credentials already stored in an initialized database.
+creating the matching files under `secrets/`. Keep using the same
+`TOTP_ENCRYPTION_KEY` after users enroll an authenticator. Changing a secret
+file does not rotate credentials already stored in an initialized database.
 
 ## Production prerequisite
 

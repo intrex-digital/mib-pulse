@@ -12,7 +12,8 @@ structured JSON logging are configured. The frontend uses Vite, strict
 TypeScript, and Tailwind CSS v4 with the design palette; product features have
 started with secure session authentication and the initial role and site
 authorization layer, plus an append-only audit log for authentication and
-account/site administration.
+account/site administration. Users can opt into TOTP, with encrypted
+authenticator secrets and one-time recovery codes.
 
 ## Completed
 
@@ -38,10 +39,12 @@ account/site administration.
 - TASK-010: append-only audit events, successful login/logout and user/site
   administration recording, sensitive detail-key rejection, and Super-Admin-only
   read-only audit access
+- TASK-011: optional TOTP enrollment, second-factor challenges in the app and
+  Django admin, encrypted secrets, one-time recovery codes, and rate limiting
 
 ## Current Task
 
-TASK-011: add TOTP two-step login.
+TASK-012: build the app shell.
 
 ## Known Issues and Open Points
 
@@ -69,9 +72,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-011.
+1. Start TASK-012.
 
-All 34 backend tests, Ruff, Django system checks, and fresh-database migration
+All 46 backend tests, Ruff, Django system checks, and fresh-database migration
 checks pass. Docker is unavailable in the development environment, so
 container builds and startup remain unverified.
 

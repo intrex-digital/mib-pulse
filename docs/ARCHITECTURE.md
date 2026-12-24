@@ -53,7 +53,8 @@ Django 5.2 LTS + Django REST Framework.
   user's explicitly assigned active sites; Super Admin is unrestricted.
 - UI: secure session cookies with CSRF protection and a 30-minute idle timeout.
 - Scripts and integrations: scoped, revocable API tokens.
-- MFA with TOTP. SSO (OIDC / SAML) in a later release.
+- Optional, user-enrolled TOTP with one-time recovery codes. SSO (OIDC / SAML)
+  is planned for a later release.
 - Embeds: read-only, expiring tokens limited to one dashboard or map.
 - Telegram: webhook secret checked; each Telegram account linked to a user.
 
