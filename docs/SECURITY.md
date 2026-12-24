@@ -49,6 +49,8 @@ task. Items marked *(proposed)* need your confirmation.
 - DRF views must declare a required capability; an unannotated view is denied.
   Site-scoped list views must filter their querysets by assigned sites as well
   as enforce object-level checks.
+- Audit events are visible only to Super Admin. Record event metadata without
+  credentials, secrets, tokens, or request bodies.
 - Telegram actions need a linked, active user with permission.
 - High-risk changes need two-person approval once remediation is built.
 
@@ -82,7 +84,8 @@ task. Items marked *(proposed)* need your confirmation.
 - Django connects through PgBouncer with a dedicated non-superuser database
   account. PostgreSQL and Redis are internal-only in the initial Compose stack.
 - PostgreSQL and Redis need passwords and are not reachable from outside the server.
-- The audit log is append-only for the application.
+- Audit events are append-only for the application and retain actor/target
+  identity snapshots rather than depending on deletable user or target rows.
 - Backups are encrypted, kept off the server and restore-tested.
 
 ## Input

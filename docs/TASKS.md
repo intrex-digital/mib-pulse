@@ -32,7 +32,7 @@ Exit: each role sees and does only what it is allowed to.
 
 - [x] TASK-008 Create the user model, login and logout with secure sessions
 - [x] TASK-009 Add the five roles, sites and server-side permission checks
-- [ ] TASK-010 Add the audit log
+- [x] TASK-010 Add the audit log
 - [ ] TASK-011 Add TOTP two-step login
 - [ ] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
 - [ ] TASK-013 Build the login and user management screens
@@ -42,6 +42,12 @@ TASK-009 implements the accepted role capability matrix and explicit site
 assignments. DRF permissions fail closed unless a view declares its required
 capability; site-scoped views must also scope querysets to assigned active sites.
 Full endpoint coverage remains in TASK-014 and the relevant feature tasks.
+
+TASK-010 records successful login/logout and user/site administration events.
+Audit events are immutable through the application and viewable only by Super
+Admin. Future mutation services must record events with
+`apps.audit.services.record_event`; device events will be added with device
+management.
 
 ## Phase 3: Devices and polling
 

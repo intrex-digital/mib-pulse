@@ -178,3 +178,15 @@ site-scoped access. DRF views without a declared capability are denied.
 **Reason:** Least-privilege defaults and explicit site assignment make
 authorization enforceable independently of the frontend. List queries must be
 site-filtered in addition to object-level permission checks.
+
+## ADR-019: Append-only audit events
+**Status:** Accepted (2026-12-24)
+
+**Decision:** Store audit events as immutable records with timestamp, actor and
+target snapshots, action, and structured details. Only Super Admin can inspect
+events. Authentication and user/site administration are audited; other
+mutation services must write through `apps.audit.services.record_event`.
+
+**Reason:** Snapshot identities remain meaningful after a user or target is
+deleted. Application-level immutability and avoiding secrets in event details
+protect the audit trail.

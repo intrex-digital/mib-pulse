@@ -160,6 +160,8 @@ mibpulse/
 - Every permission and site scope is checked on the server.
 - Keep role-to-capability policy in the accounts permission layer; list queries
   must be restricted to assigned active sites, not just object-checked.
+- Write audit events through `apps.audit.services.record_event`; audit records
+  are immutable in the application and readable only by Super Admin.
 - Device passwords, community strings and keys are encrypted; the encryption key
   comes from a mounted secret, not the database or source code.
 - Secrets never appear in logs, errors or API responses.

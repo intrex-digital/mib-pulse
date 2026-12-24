@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "apps.accounts.apps.AccountsConfig",
+    "apps.audit.apps.AuditConfig",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

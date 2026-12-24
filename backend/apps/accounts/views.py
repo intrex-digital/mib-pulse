@@ -7,6 +7,8 @@ from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 
+from apps.audit.services import record_event
+
 MAX_IDENTIFIER_LENGTH = 254
 MAX_PASSWORD_LENGTH = 1024
 
@@ -58,6 +60,13 @@ def login_view(request: HttpRequest) -> JsonResponse:
         )
 
     login(request, user)
+    record_event(
+        actor=user,
+        action="auth.login",
+        target_type="user",
+        target_id=user.pk,
+        target_label=user.get_username(),
+    )
     return JsonResponse(
         {"user": {"id": user.pk, "username": user.get_username()}},
     )
@@ -68,5 +77,14 @@ def login_view(request: HttpRequest) -> JsonResponse:
 def logout_view(request: HttpRequest) -> HttpResponse:
     if request.method != "POST":
         return JsonResponse({"detail": "Method not allowed."}, status=405)
+    user = request.user if request.user.is_authenticated else None
+    if user is not None:
+        record_event(
+            actor=user,
+            action="auth.logout",
+            target_type="user",
+            target_id=user.pk,
+            target_label=user.get_username(),
+        )
     logout(request)
     return HttpResponse(status=204)

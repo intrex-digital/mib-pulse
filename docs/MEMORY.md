@@ -11,7 +11,8 @@ the local Docker Compose stack are in place. Mounted local secrets and
 structured JSON logging are configured. The frontend uses Vite, strict
 TypeScript, and Tailwind CSS v4 with the design palette; product features have
 started with secure session authentication and the initial role and site
-authorization layer.
+authorization layer, plus an append-only audit log for authentication and
+account/site administration.
 
 ## Completed
 
@@ -34,10 +35,13 @@ authorization layer.
 - TASK-009: five roles with server-side capability checks, Site model and
   explicit assignments, site-scoped permission helpers, and restricted Django
   admin management
+- TASK-010: append-only audit events, successful login/logout and user/site
+  administration recording, sensitive detail-key rejection, and Super-Admin-only
+  read-only audit access
 
 ## Current Task
 
-TASK-010: add the audit log.
+TASK-011: add TOTP two-step login.
 
 ## Known Issues and Open Points
 
@@ -65,9 +69,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-010.
+1. Start TASK-011.
 
-All 28 backend tests, Ruff, Django system checks, and fresh-database migration
+All 34 backend tests, Ruff, Django system checks, and fresh-database migration
 checks pass. Docker is unavailable in the development environment, so
 container builds and startup remain unverified.
 

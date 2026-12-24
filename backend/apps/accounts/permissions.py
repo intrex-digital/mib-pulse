@@ -22,6 +22,7 @@ class Capability(StrEnum):
     IPAM_MANAGE = "ipam.manage"
     USER_MANAGE = "user.manage"
     SITE_MANAGE = "site.manage"
+    AUDIT_VIEW = "audit.view"
     SYSTEM_MANAGE = "system.manage"
 
 
