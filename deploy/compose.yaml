@@ -86,6 +86,7 @@ services:
     environment:
       DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
       TOTP_ENCRYPTION_KEY_FILE: /run/secrets/totp_encryption_key
+      DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE: /run/secrets/device_credential_encryption_key
       DJANGO_DEBUG: "false"
       DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
@@ -101,6 +102,7 @@ services:
     secrets:
       - django_secret_key
       - totp_encryption_key
+      - device_credential_encryption_key
       - db_app_password
     depends_on:
       pgbouncer:
@@ -166,3 +168,5 @@ secrets:
     file: ../secrets/django_secret_key
   totp_encryption_key:
     file: ../secrets/totp_encryption_key
+  device_credential_encryption_key:
+    file: ../secrets/device_credential_encryption_key

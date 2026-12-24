@@ -16,6 +16,14 @@ $env:DJANGO_CSRF_TRUSTED_ORIGINS = "http://127.0.0.1:5173,http://localhost:5173"
 $env:SQLITE_DB_PATH = "backend\mibpulse.sqlite3"
 $env:DJANGO_SECRET_KEY = (& backend\.venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
 New-Item -ItemType Directory -Force secrets | Out-Null
+if (!(Test-Path secrets\device_credential_encryption_key)) {
+    $deviceCredentialKey = & backend\.venv\Scripts\python.exe -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+    if ($LASTEXITCODE -ne 0 -or !$deviceCredentialKey) {
+        throw "Could not generate the device credential encryption key."
+    }
+    Set-Content secrets\device_credential_encryption_key -Value $deviceCredentialKey -NoNewline -Encoding Ascii
+}
+$env:DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE = (Resolve-Path secrets\device_credential_encryption_key).Path
 if (!(Test-Path secrets\totp_encryption_key)) {
     $totpKey = & backend\.venv\Scripts\python.exe -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
     if ($LASTEXITCODE -ne 0 -or !$totpKey) {
@@ -42,6 +50,8 @@ database password from mounted files; standalone local development may set
 standard fields and structured `extra` context.
 Keep `TOTP_ENCRYPTION_KEY` stable and backed up after users enroll an
 authenticator; changing it makes stored TOTP secrets unreadable.
+Keep `DEVICE_CREDENTIAL_ENCRYPTION_KEY` stable and backed up separately;
+changing or losing it makes stored device credentials unreadable.
 
 The authentication API is under `/api/auth/`: fetch `csrf/` before sending
 JSON `identifier` and `password` to `login/`, then send the returned CSRF token

@@ -67,11 +67,16 @@ session and user-management APIs enforce authentication, capability checks,
 CSRF on mutations, active-site assignment validation, password policy, and
 auditing; responses exclude passwords and TOTP secrets.
 
+TASK-015 adds device and interface inventory tables linked to the existing
+accounts Site table. SNMPv2c/v3 community, authentication, and privacy secrets
+are encrypted at rest with a separate mounted Fernet key; no device API or
+polling behavior is added yet.
+
 ## Phase 3: Devices and polling
 
 Exit: a test device appears with status and live traffic graphs.
 
-- [ ] TASK-015 Create device, interface and site tables, with encrypted credentials
+- [x] TASK-015 Create device, interface and site tables, with encrypted credentials
 - [ ] TASK-016 Build device add, edit and list
 - [ ] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
 - [ ] TASK-018 Discover device type and interfaces using sysObjectID and device templates

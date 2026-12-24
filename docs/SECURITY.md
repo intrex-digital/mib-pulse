@@ -70,8 +70,9 @@ task. Items marked *(proposed)* need your confirmation.
   development.
 - `TOTP_ENCRYPTION_KEY` is a separate mounted secret. Keep it stable and backed
   up; losing or rotating it makes enrolled authenticator secrets unreadable.
-- Device passwords, community strings and keys are encrypted in the database. The
-  encryption key is a mounted secret and is backed up separately.
+- Device passwords, community strings and keys are encrypted in the database.
+  `DEVICE_CREDENTIAL_ENCRYPTION_KEY` is a mounted secret and is backed up
+  separately from the TOTP key.
 - The UI can replace a saved secret but never read it back.
 - The Google service account can only read the needed sheet. The RADIUS database
   account is read-only.

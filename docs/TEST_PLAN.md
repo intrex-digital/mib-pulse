@@ -57,6 +57,8 @@ endpoint tests remain pending until those endpoints are implemented.
 
 ## Devices and Discovery
 
+- [x] SNMP community, authentication, and privacy secrets are encrypted at rest
+  with a separate mounted key; missing or incorrect keys fail explicitly
 - [ ] A v2c device and a v3 (authPriv) device can be added
 - [ ] Wrong credentials and unreachable devices show a clear error
 - [ ] A duplicate device is refused

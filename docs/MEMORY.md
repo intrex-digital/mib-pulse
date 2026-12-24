@@ -17,7 +17,9 @@ authenticator secrets and one-time recovery codes. The frontend now has a
 responsive app shell, login and optional TOTP flow, account controls, and
 Super-Admin-only user management. The full role/capability matrix is exercised
 through DRF for active and inactive users, with site scope and management
-surfaces checked across all five roles.
+surfaces checked across all five roles. Device and interface inventory now
+references the existing Site table, with SNMP credentials encrypted using a
+separate mounted key.
 
 ## Completed
 
@@ -53,10 +55,12 @@ surfaces checked across all five roles.
 - TASK-014: DRF permission matrix for every role and capability, including
   inactive accounts, plus per-role session, user-management, admin, audit, and
   site-scope checks
+- TASK-015: device and interface inventory models, site constraints, encrypted
+  SNMP credential storage, and a separate mounted encryption key
 
 ## Current Task
 
-TASK-015: create device, interface and site tables with encrypted credentials.
+TASK-016: build device add, edit and list.
 
 ## Known Issues and Open Points
 
@@ -84,9 +88,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-015.
+1. Start TASK-016.
 
-All 220 backend tests and 14 frontend tests pass. Ruff, Django checks, the
+All 227 backend tests and 14 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full
 frontend lint command still reports pre-existing formatting issues in
 `frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.accounts.apps.AccountsConfig",
     "apps.audit.apps.AuditConfig",
+    "apps.devices.apps.DevicesConfig",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
