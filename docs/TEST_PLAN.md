@@ -69,6 +69,10 @@ device-communication behavior remain pending.
 - [ ] A duplicate device is refused
 - [x] Device type and interfaces are discovered from sysObjectID and template
   OIDs; unknown types use the generic IF-MIB template
+- [x] Device detail shows discovered interfaces, and interface pages show
+  status and history without exposing devices outside the user's assigned sites
+- [x] Device/interface history APIs validate time ranges, calculate rates from
+  counter deltas, omit absent samples, and limit returned graph points
 - [ ] A new device shows traffic within 5 minutes
 - [ ] Saved credentials never appear in the UI, API, logs or errors
 
@@ -94,6 +98,8 @@ device-communication behavior remain pending.
 - [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
 - [ ] A slow or dead device does not delay other devices
 - [ ] Missing data shows as a gap and Unknown, never as zero or Up
+- [x] Device and interface pages show accessible history charts, range
+  selection, and honest loading, error, and no-history states
 - [ ] Traps and informs are received and linked to the right device
 - [ ] A malformed trap or hostile device name causes no error or script execution
 

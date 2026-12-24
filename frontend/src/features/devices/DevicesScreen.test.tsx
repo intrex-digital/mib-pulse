@@ -1,11 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type DeviceRecord, getDeviceManagementData, saveDevice } from '../../services/api'
+import {
+  type DeviceHistory,
+  type DeviceRecord,
+  getDeviceHistory,
+  getDeviceManagementData,
+  getDeviceOverview,
+  saveDevice,
+} from '../../services/api'
 import { DevicesScreen } from './DevicesScreen'
 
 vi.mock('../../services/api', () => ({
   ApiError: class ApiError extends Error {},
+  getDeviceHistory: vi.fn(),
   getDeviceManagementData: vi.fn(),
+  getDeviceOverview: vi.fn(),
   saveDevice: vi.fn(),
 }))
 
@@ -28,12 +37,58 @@ const device: DeviceRecord = {
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
 }
+const iface = {
+  id: 30,
+  ifIndex: 2,
+  name: 'eth0',
+  description: 'Uplink',
+  alias: 'Transit',
+  ifType: 6,
+  speedBps: 1_000_000_000,
+  macAddress: '00:11:22:33:44:55',
+}
+const deviceHistory: DeviceHistory = {
+  range: '1h',
+  series: [
+    {
+      metric: 'cpuUsagePercent',
+      label: 'CPU usage',
+      unit: '%',
+      points: [{ observedAt: '2026-01-01T00:00:00Z', value: 44 }],
+    },
+  ],
+}
+const interfaceHistory: DeviceHistory = {
+  range: '1h',
+  series: [
+    {
+      metric: 'inboundTraffic',
+      label: 'Inbound traffic',
+      unit: 'Mbps',
+      points: [{ observedAt: '2026-01-01T00:00:00Z', value: 10 }],
+    },
+    {
+      metric: 'ifOperStatus',
+      label: 'Interface availability',
+      unit: 'state',
+      points: [{ observedAt: '2026-01-01T00:00:00Z', value: 1 }],
+    },
+  ],
+}
 
 beforeEach(() => {
   vi.mocked(getDeviceManagementData).mockResolvedValue({
     devices: [device],
     sites: [site],
   })
+  vi.mocked(getDeviceOverview).mockResolvedValue({
+    device,
+    interfaces: [iface],
+  })
+  vi.mocked(getDeviceHistory).mockClear()
+  vi.mocked(getDeviceHistory).mockImplementation(async (_id, _range, interfaceId) =>
+    interfaceId === undefined ? deviceHistory : interfaceHistory,
+  )
   vi.mocked(saveDevice).mockReset()
 })
 
@@ -123,5 +178,23 @@ describe('DevicesScreen', () => {
     expect(screen.queryByRole('button', { name: 'Add device' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Core Router' })).not.toBeInTheDocument()
     expect(screen.getByText('Community configured')).toBeInTheDocument()
+  })
+
+  it('opens device and interface detail pages with their history charts', async () => {
+    render(<DevicesScreen canManageDevices={false} />)
+
+    await screen.findByRole('heading', { name: 'Core Router' })
+    fireEvent.click(screen.getByRole('button', { name: 'View Core Router' }))
+    expect(await screen.findByRole('heading', { name: 'Device history' })).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'CPU usage history chart' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Interfaces' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View interface eth0' }))
+    expect(await screen.findByRole('heading', { name: 'eth0' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('img', { name: 'Inbound traffic history chart' }),
+    ).toBeInTheDocument()
+    expect(getDeviceHistory).toHaveBeenCalledWith(10, '1h', 30)
+    expect(window.location.hash).toBe('#devices/10/interfaces/30')
   })
 })

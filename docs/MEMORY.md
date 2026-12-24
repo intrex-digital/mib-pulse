@@ -33,7 +33,9 @@ available; signed gauges preserve negative temperatures. Unknown or unobserved
 interfaces are not reported as down. TASK-021 adds TimescaleDB storage and a
 batched Redis consumer that acknowledges stream entries only after database
 persistence. Raw samples are compressed after 7 days and retained for 30 days;
-hourly and daily rollups are retained for 2 years.
+hourly and daily rollups are retained for 2 years. Device and interface pages
+now show site-scoped inventory and sampled history graphs using stored counter
+deltas.
 
 ## Completed
 
@@ -89,10 +91,12 @@ hourly and daily rollups are retained for 2 years.
   configurable 60-second default cadence
 - TASK-024: CPU load, RAM utilization and normalized ENTITY-SENSOR-MIB
   temperatures collected every 300 seconds
+- TASK-025: site-scoped device/interface pages and bounded history APIs with
+  SVG charts for status, traffic, errors, discards and available hardware data
 
 ## Current Task
 
-TASK-025: build device and interface pages with history graphs.
+TASK-026: receive SNMP traps.
 
 ## Known Issues and Open Points
 
@@ -119,9 +123,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-025.
+1. Start TASK-026.
 
-All 297 backend tests pass. Ruff lint/format, Django checks and fresh-database
+All 302 backend tests pass. Ruff lint/format, Django checks and fresh-database
 migration consistency also pass. Docker remains unavailable for live
 Redis/Timescale verification. The full frontend lint command reports
 pre-existing formatting issues in `frontend/src/main.tsx` and

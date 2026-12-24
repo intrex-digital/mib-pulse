@@ -78,7 +78,7 @@ function getAvailableSections(user: SessionUser): Section[] {
 }
 
 function getActiveSection(user: SessionUser): Section {
-  const hash = window.location.hash.slice(1)
+  const hash = window.location.hash.slice(1).split('/')[0]
   return getAvailableSections(user).find((section) => section.id === hash) ?? dashboardSection
 }
 

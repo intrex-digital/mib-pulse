@@ -1,6 +1,6 @@
 from apps.accounts.models import Site
 from apps.accounts.user_serializers import SiteSummarySerializer
-from apps.devices.models import Device, SNMPVersion
+from apps.devices.models import Device, Interface, SNMPVersion
 from rest_framework import serializers
 
 
@@ -70,6 +70,26 @@ class DeviceSerializer(serializers.ModelSerializer):
 
     def get_hasSnmpPrivacyKey(self, obj: Device) -> bool:
         return bool(obj.snmp_privacy_key_encrypted)
+
+
+class InterfaceSummarySerializer(serializers.ModelSerializer):
+    ifIndex = serializers.IntegerField(source="if_index", read_only=True)
+    ifType = serializers.IntegerField(source="if_type", read_only=True)
+    speedBps = serializers.IntegerField(source="speed_bps", read_only=True)
+    macAddress = serializers.CharField(source="mac_address", read_only=True)
+
+    class Meta:
+        model = Interface
+        fields = (
+            "id",
+            "ifIndex",
+            "name",
+            "description",
+            "alias",
+            "ifType",
+            "speedBps",
+            "macAddress",
+        )
 
 
 class DeviceWriteSerializer(serializers.Serializer):

@@ -1,4 +1,4 @@
-import { Pencil, Plus, Router, Search } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Pencil, Plus, Router, Search } from 'lucide-react'
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -11,16 +11,43 @@ import {
 import { EmptyState, ErrorState, LoadingState, SuccessState } from '../../components/FeedbackStates'
 import {
   ApiError,
+  type DeviceHistory,
   type DeviceInput,
   type DeviceManagementData,
+  type DeviceOverview,
   type DeviceRecord,
+  getDeviceHistory,
   getDeviceManagementData,
+  getDeviceOverview,
+  type HistoryRange,
+  type HistorySeries,
   type SiteOption,
   saveDevice,
 } from '../../services/api'
 
 interface DevicesScreenProps {
   canManageDevices: boolean
+}
+
+interface DeviceRoute {
+  deviceId: number | null
+  interfaceId: number | null
+}
+
+function getDeviceRoute(hash = window.location.hash): DeviceRoute {
+  const [section, rawDeviceId, resource, rawInterfaceId] = hash.slice(1).split('/')
+  const deviceId =
+    section === 'devices' && rawDeviceId && /^[1-9]\d*$/.test(rawDeviceId)
+      ? Number(rawDeviceId)
+      : null
+  const interfaceId =
+    deviceId !== null &&
+    resource === 'interfaces' &&
+    rawInterfaceId &&
+    /^[1-9]\d*$/.test(rawInterfaceId)
+      ? Number(rawInterfaceId)
+      : null
+  return { deviceId, interfaceId }
 }
 
 function credentialSummary(device: DeviceRecord): string {
@@ -45,6 +72,12 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
   const [editingDevice, setEditingDevice] = useState<DeviceRecord | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [route, setRoute] = useState(getDeviceRoute)
+
+  const navigateToHash = (hash: string) => {
+    window.location.hash = hash
+    setRoute(getDeviceRoute(hash))
+  }
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -61,6 +94,12 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  useEffect(() => {
+    const updateRoute = () => setRoute(getDeviceRoute())
+    window.addEventListener('hashchange', updateRoute)
+    return () => window.removeEventListener('hashchange', updateRoute)
+  }, [])
 
   const filteredDevices = useMemo(() => {
     if (data === null) {
@@ -143,6 +182,36 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
     )
   }
 
+  if (route.deviceId !== null) {
+    const selectedDevice = data.devices.find((device) => device.id === route.deviceId)
+    if (!selectedDevice) {
+      return (
+        <ErrorState
+          message="This device is not available in your inventory."
+          onRetry={() => navigateToHash('#devices')}
+          title="Device not found"
+        />
+      )
+    }
+    return (
+      <DeviceDetails
+        key={selectedDevice.id}
+        canManageDevices={canManageDevices}
+        device={selectedDevice}
+        interfaceId={route.interfaceId}
+        onBack={() => navigateToHash('#devices')}
+        onBackToDevice={() => navigateToHash(`#devices/${selectedDevice.id}`)}
+        onEdit={() => {
+          navigateToHash('#devices')
+          openEditForm(selectedDevice)
+        }}
+        onSelectInterface={(interfaceId) => {
+          navigateToHash(`#devices/${selectedDevice.id}/interfaces/${interfaceId}`)
+        }}
+      />
+    )
+  }
+
   return (
     <div className="device-management">
       <div className="device-management-toolbar">
@@ -221,7 +290,17 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
                   <Router size={19} />
                 </span>
                 <div className="device-card-name">
-                  <h2>{device.name}</h2>
+                  <h2>
+                    <button
+                      className="device-name-link"
+                      onClick={() => {
+                        navigateToHash(`#devices/${device.id}`)
+                      }}
+                      type="button"
+                    >
+                      {device.name}
+                    </button>
+                  </h2>
                   <p>{device.managementAddress}</p>
                 </div>
                 <span className={`user-status ${device.isActive ? 'is-active' : 'is-inactive'}`}>
@@ -246,23 +325,527 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
                   <dd>{device.description || 'Not set'}</dd>
                 </div>
               </dl>
-              {canManageDevices && (
+              <div className="device-card-actions">
+                {canManageDevices && (
+                  <button
+                    aria-label={`Edit ${device.name}`}
+                    className="button-secondary"
+                    onClick={() => openEditForm(device)}
+                    type="button"
+                  >
+                    <Pencil aria-hidden="true" size={15} />
+                    Edit
+                  </button>
+                )}
                 <button
-                  aria-label={`Edit ${device.name}`}
-                  className="button-secondary device-edit-button"
-                  onClick={() => openEditForm(device)}
+                  aria-label={`View ${device.name}`}
+                  className="button-secondary"
+                  onClick={() => {
+                    navigateToHash(`#devices/${device.id}`)
+                  }}
                   type="button"
                 >
-                  <Pencil aria-hidden="true" size={15} />
-                  Edit
+                  <ArrowUpRight aria-hidden="true" size={15} />
+                  Details
                 </button>
-              )}
+              </div>
             </li>
           ))}
         </ul>
       )}
     </div>
   )
+}
+
+interface DeviceDetailsProps {
+  canManageDevices: boolean
+  device: DeviceRecord
+  interfaceId: number | null
+  onBack: () => void
+  onBackToDevice: () => void
+  onEdit: () => void
+  onSelectInterface: (interfaceId: number) => void
+}
+
+function DeviceDetails({
+  canManageDevices,
+  device,
+  interfaceId,
+  onBack,
+  onBackToDevice,
+  onEdit,
+  onSelectInterface,
+}: DeviceDetailsProps) {
+  const [overview, setOverview] = useState<DeviceOverview | null>(null)
+  const [overviewLoading, setOverviewLoading] = useState(true)
+  const [overviewError, setOverviewError] = useState<string | null>(null)
+  const [range, setRange] = useState<HistoryRange>('1h')
+  const [deviceHistory, setDeviceHistory] = useState<DeviceHistory | null>(null)
+  const [deviceHistoryLoading, setDeviceHistoryLoading] = useState(true)
+  const [deviceHistoryError, setDeviceHistoryError] = useState<string | null>(null)
+  const [interfaceHistory, setInterfaceHistory] = useState<DeviceHistory | null>(null)
+  const [interfaceHistoryLoading, setInterfaceHistoryLoading] = useState(false)
+  const [interfaceHistoryError, setInterfaceHistoryError] = useState<string | null>(null)
+  const overviewRequest = useRef(0)
+  const deviceHistoryRequest = useRef(0)
+  const interfaceHistoryRequest = useRef(0)
+
+  const loadOverview = useCallback(async () => {
+    const requestId = ++overviewRequest.current
+    setOverviewLoading(true)
+    setOverviewError(null)
+    try {
+      const result = await getDeviceOverview(device.id)
+      if (requestId === overviewRequest.current) {
+        setOverview(result)
+      }
+    } catch (error) {
+      if (requestId === overviewRequest.current) {
+        setOverviewError(error instanceof Error ? error.message : 'Could not load device details.')
+      }
+    } finally {
+      if (requestId === overviewRequest.current) {
+        setOverviewLoading(false)
+      }
+    }
+  }, [device.id])
+
+  const loadDeviceHistory = useCallback(async () => {
+    const requestId = ++deviceHistoryRequest.current
+    setDeviceHistoryLoading(true)
+    setDeviceHistoryError(null)
+    try {
+      const result = await getDeviceHistory(device.id, range)
+      if (requestId === deviceHistoryRequest.current) {
+        setDeviceHistory(result)
+      }
+    } catch (error) {
+      if (requestId === deviceHistoryRequest.current) {
+        setDeviceHistoryError(error instanceof Error ? error.message : 'Could not load history.')
+      }
+    } finally {
+      if (requestId === deviceHistoryRequest.current) {
+        setDeviceHistoryLoading(false)
+      }
+    }
+  }, [device.id, range])
+
+  const loadInterfaceHistory = useCallback(async () => {
+    if (interfaceId === null) {
+      interfaceHistoryRequest.current += 1
+      setInterfaceHistory(null)
+      setInterfaceHistoryError(null)
+      setInterfaceHistoryLoading(false)
+      return
+    }
+    const requestId = ++interfaceHistoryRequest.current
+    setInterfaceHistoryLoading(true)
+    setInterfaceHistoryError(null)
+    try {
+      const result = await getDeviceHistory(device.id, range, interfaceId)
+      if (requestId === interfaceHistoryRequest.current) {
+        setInterfaceHistory(result)
+      }
+    } catch (error) {
+      if (requestId === interfaceHistoryRequest.current) {
+        setInterfaceHistoryError(
+          error instanceof Error ? error.message : 'Could not load interface history.',
+        )
+      }
+    } finally {
+      if (requestId === interfaceHistoryRequest.current) {
+        setInterfaceHistoryLoading(false)
+      }
+    }
+  }, [device.id, interfaceId, range])
+
+  useEffect(() => {
+    void loadOverview()
+  }, [loadOverview])
+
+  useEffect(() => {
+    void loadDeviceHistory()
+  }, [loadDeviceHistory])
+
+  useEffect(() => {
+    void loadInterfaceHistory()
+  }, [loadInterfaceHistory])
+
+  const selectedInterface = overview?.interfaces.find((item) => item.id === interfaceId) ?? null
+  const currentDeviceState = latestSeriesValue(deviceHistory, 'deviceUp')
+  const currentInterfaceState = latestSeriesValue(interfaceHistory, 'ifOperStatus')
+
+  if (overviewLoading) {
+    return <LoadingState label="Loading device details" />
+  }
+  if (overviewError !== null || overview === null) {
+    return (
+      <ErrorState
+        message={overviewError ?? 'Device details are unavailable.'}
+        onRetry={() => void loadOverview()}
+        title="Could not load device details"
+      />
+    )
+  }
+
+  return (
+    <div className="device-detail">
+      <button className="button-secondary device-back-button" onClick={onBack} type="button">
+        <ArrowLeft aria-hidden="true" size={16} />
+        All devices
+      </button>
+
+      <section aria-labelledby="device-detail-title" className="device-detail-card">
+        <div className="device-detail-heading">
+          <div className="device-detail-title">
+            <span aria-hidden="true" className="device-card-icon">
+              <Router size={19} />
+            </span>
+            <div>
+              <p className="eyebrow">{device.site.name}</p>
+              <h2 id="device-detail-title">{device.name}</h2>
+              <p>{device.managementAddress}</p>
+            </div>
+          </div>
+          <div className="device-detail-actions">
+            <span
+              className={`user-status ${
+                currentDeviceState === null
+                  ? 'is-unknown'
+                  : currentDeviceState === 1
+                    ? 'is-active'
+                    : 'is-inactive'
+              }`}
+              role="status"
+            >
+              {currentDeviceState === null
+                ? 'No status data'
+                : currentDeviceState === 1
+                  ? 'Reachable'
+                  : 'Unreachable'}
+            </span>
+            {canManageDevices && (
+              <button className="button-secondary" onClick={onEdit} type="button">
+                <Pencil aria-hidden="true" size={15} />
+                Edit device
+              </button>
+            )}
+          </div>
+        </div>
+
+        <dl className="device-overview-grid">
+          <div>
+            <dt>Site</dt>
+            <dd>{device.site.name}</dd>
+          </div>
+          <div>
+            <dt>Management address</dt>
+            <dd>{device.managementAddress}</dd>
+          </div>
+          <div>
+            <dt>SNMP</dt>
+            <dd>{`${device.snmpVersion.toUpperCase()} · UDP ${device.snmpPort}`}</dd>
+          </div>
+          <div>
+            <dt>Description</dt>
+            <dd>{device.description || 'Not set'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <HistorySectionHeading range={range} onRangeChange={setRange} title="Device history" />
+      {deviceHistoryLoading ? (
+        <LoadingState label="Loading device history" />
+      ) : deviceHistoryError !== null ? (
+        <ErrorState
+          message={deviceHistoryError}
+          onRetry={() => void loadDeviceHistory()}
+          title="Could not load device history"
+        />
+      ) : deviceHistory === null || deviceHistory.series.length === 0 ? (
+        <EmptyState
+          description="Device history appears after the poller has collected samples."
+          title="No device history yet"
+        />
+      ) : (
+        <HistoryCharts series={deviceHistory.series} />
+      )}
+
+      {interfaceId === null ? (
+        <section aria-labelledby="interface-list-title" className="device-detail-section">
+          <div className="device-section-heading">
+            <div>
+              <p className="eyebrow">Discovered inventory</p>
+              <h3 id="interface-list-title">Interfaces</h3>
+            </div>
+            <span className="interface-count">
+              {overview.interfaces.length}{' '}
+              {overview.interfaces.length === 1 ? 'interface' : 'interfaces'}
+            </span>
+          </div>
+          {overview.interfaces.length === 0 ? (
+            <EmptyState
+              description="Interfaces will appear after discovery completes for this device."
+              title="No interfaces discovered"
+            />
+          ) : (
+            <ul aria-label="Device interfaces" className="interface-list">
+              {overview.interfaces.map((item) => (
+                <li className="interface-card" key={item.id}>
+                  <div className="interface-card-main">
+                    <span aria-hidden="true" className="interface-index">
+                      {item.ifIndex}
+                    </span>
+                    <div className="interface-card-name">
+                      <h4>{item.name}</h4>
+                      <p>{item.description || item.alias || `Interface ${item.ifIndex}`}</p>
+                    </div>
+                  </div>
+                  <div className="interface-card-meta">
+                    <span>{formatSpeed(item.speedBps)}</span>
+                    {item.macAddress && <span>{item.macAddress}</span>}
+                  </div>
+                  <button
+                    aria-label={`View interface ${item.name}`}
+                    className="button-secondary interface-open-button"
+                    onClick={() => onSelectInterface(item.id)}
+                    type="button"
+                  >
+                    View history
+                    <ArrowUpRight aria-hidden="true" size={15} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section aria-labelledby="interface-detail-title" className="device-detail-section">
+          <button
+            className="button-secondary device-back-button"
+            onClick={onBackToDevice}
+            type="button"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Back to {device.name}
+          </button>
+          {selectedInterface ? (
+            <>
+              <div className="device-section-heading">
+                <div>
+                  <p className="eyebrow">Interface {selectedInterface.ifIndex}</p>
+                  <h3 id="interface-detail-title">{selectedInterface.name}</h3>
+                </div>
+                <span
+                  className={`user-status ${
+                    currentInterfaceState === null
+                      ? 'is-unknown'
+                      : currentInterfaceState === 1
+                        ? 'is-active'
+                        : 'is-inactive'
+                  }`}
+                  role="status"
+                >
+                  {currentInterfaceState === null
+                    ? 'No status data'
+                    : currentInterfaceState === 1
+                      ? 'Operational'
+                      : 'Not operational'}
+                </span>
+              </div>
+              <dl className="device-overview-grid interface-overview-grid">
+                <div>
+                  <dt>Description</dt>
+                  <dd>{selectedInterface.description || 'Not set'}</dd>
+                </div>
+                <div>
+                  <dt>Alias</dt>
+                  <dd>{selectedInterface.alias || 'Not set'}</dd>
+                </div>
+                <div>
+                  <dt>Speed</dt>
+                  <dd>{formatSpeed(selectedInterface.speedBps)}</dd>
+                </div>
+                <div>
+                  <dt>MAC address</dt>
+                  <dd>{selectedInterface.macAddress || 'Not set'}</dd>
+                </div>
+              </dl>
+              <HistorySectionHeading
+                range={range}
+                onRangeChange={setRange}
+                title="Interface history"
+              />
+              {interfaceHistoryLoading ? (
+                <LoadingState label="Loading interface history" />
+              ) : interfaceHistoryError !== null ? (
+                <ErrorState
+                  message={interfaceHistoryError}
+                  onRetry={() => void loadInterfaceHistory()}
+                  title="Could not load interface history"
+                />
+              ) : interfaceHistory === null || interfaceHistory.series.length === 0 ? (
+                <EmptyState
+                  description="Traffic and status history appears after the poller has collected samples."
+                  title="No interface history yet"
+                />
+              ) : (
+                <HistoryCharts series={interfaceHistory.series} />
+              )}
+            </>
+          ) : (
+            <ErrorState
+              message="This interface is not part of the selected device."
+              onRetry={onBackToDevice}
+              title="Interface not found"
+            />
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function latestSeriesValue(history: DeviceHistory | null, metric: string): number | null {
+  const series = history?.series.find((item) => item.metric === metric)
+  return series?.points.at(-1)?.value ?? null
+}
+
+function formatSpeed(speedBps: number | null): string {
+  if (speedBps === null || speedBps <= 0) {
+    return 'Speed not reported'
+  }
+  const units = ['bps', 'Kbps', 'Mbps', 'Gbps', 'Tbps']
+  let value = speedBps
+  let unitIndex = 0
+  while (value >= 1000 && unitIndex < units.length - 1) {
+    value /= 1000
+    unitIndex += 1
+  }
+  return `${Number(value.toFixed(2))} ${units[unitIndex]}`
+}
+
+function HistorySectionHeading({
+  range,
+  onRangeChange,
+  title,
+}: {
+  range: HistoryRange
+  onRangeChange: (range: HistoryRange) => void
+  title: string
+}) {
+  return (
+    <div className="history-section-heading">
+      <h3>{title}</h3>
+      <label className="history-range-picker">
+        Range
+        <select
+          onChange={(event) => {
+            const value = event.currentTarget.value
+            if (value === '1h' || value === '6h' || value === '24h') {
+              onRangeChange(value)
+            }
+          }}
+          value={range}
+        >
+          <option value="1h">Last hour</option>
+          <option value="6h">Last 6 hours</option>
+          <option value="24h">Last 24 hours</option>
+        </select>
+      </label>
+    </div>
+  )
+}
+
+function HistoryCharts({ series }: { series: HistorySeries[] }) {
+  return (
+    <div className="history-chart-grid">
+      {series.map((item) => (
+        <HistoryChart key={item.metric} series={item} />
+      ))}
+    </div>
+  )
+}
+
+function HistoryChart({ series }: { series: HistorySeries }) {
+  const values = series.points.map((point) => point.value)
+  let minimum = series.unit === '°C' ? Math.min(...values) : Math.min(0, ...values)
+  let maximum = Math.max(...values)
+  if (maximum === minimum) {
+    if (series.unit === '°C') {
+      minimum -= 1
+    }
+    maximum += 1
+  }
+  const width = 640
+  const height = 220
+  const left = 42
+  const right = 624
+  const top = 18
+  const bottom = 174
+  const range = maximum - minimum
+  const points = series.points
+    .map((point, index) => {
+      const x = left + (index / Math.max(1, series.points.length - 1)) * (right - left)
+      const y = bottom - ((point.value - minimum) / range) * (bottom - top)
+      return `${x.toFixed(2)},${y.toFixed(2)}`
+    })
+    .join(' ')
+  const singlePoint = series.points.length === 1 ? series.points[0] : null
+  const singlePointY =
+    singlePoint === null ? 0 : bottom - ((singlePoint.value - minimum) / range) * (bottom - top)
+  const firstPoint = series.points[0]
+  const lastPoint = series.points.at(-1)
+  const latest = lastPoint
+    ? `${lastPoint.value.toFixed(2)} ${series.unit}`
+    : `No ${series.unit} data`
+
+  return (
+    <figure className="history-chart">
+      <figcaption className="history-chart-caption">
+        <span>
+          <strong>{series.label}</strong>
+          <span>{series.unit}</span>
+        </span>
+        <strong>{latest}</strong>
+      </figcaption>
+      <svg
+        aria-label={`${series.label} history chart`}
+        className="history-chart-svg"
+        data-metric={series.metric}
+        role="img"
+        viewBox={`0 0 ${width} ${height}`}
+      >
+        <line className="history-grid-line" x1={left} x2={right} y1={top} y2={top} />
+        <line className="history-grid-line" x1={left} x2={right} y1={bottom} y2={bottom} />
+        <text className="history-axis-label" textAnchor="end" x={left - 7} y={top + 4}>
+          {maximum.toFixed(1)}
+        </text>
+        <text className="history-axis-label" textAnchor="end" x={left - 7} y={bottom + 4}>
+          {minimum.toFixed(1)}
+        </text>
+        <polyline className="history-chart-line" fill="none" points={points} />
+        {singlePoint && (
+          <circle className="history-chart-point" cx={left} cy={singlePointY} r="3.5" />
+        )}
+        <text className="history-axis-label" textAnchor="start" x={left} y={height - 10}>
+          {firstPoint ? formatObservedAt(firstPoint.observedAt) : ''}
+        </text>
+        <text className="history-axis-label" textAnchor="end" x={right} y={height - 10}>
+          {lastPoint ? formatObservedAt(lastPoint.observedAt) : ''}
+        </text>
+      </svg>
+    </figure>
+  )
+}
+
+function formatObservedAt(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value))
 }
 
 interface DeviceFormProps {

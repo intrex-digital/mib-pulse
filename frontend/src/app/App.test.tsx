@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
+  getDeviceHistory,
   getDeviceManagementData,
+  getDeviceOverview,
   getSessionUser,
   getUserManagementData,
   saveDevice,
@@ -15,7 +17,9 @@ vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   return {
     ...actual,
+    getDeviceHistory: vi.fn(),
     getDeviceManagementData: vi.fn(),
+    getDeviceOverview: vi.fn(),
     getSessionUser: vi.fn(),
     getUserManagementData: vi.fn(),
     saveDevice: vi.fn(),
@@ -43,6 +47,8 @@ beforeEach(() => {
   vi.mocked(getDeviceManagementData).mockClear()
   vi.mocked(getSessionUser).mockResolvedValue(sessionUser)
   vi.mocked(getDeviceManagementData).mockResolvedValue({ devices: [], sites: [] })
+  vi.mocked(getDeviceOverview).mockReset()
+  vi.mocked(getDeviceHistory).mockReset()
   vi.mocked(getUserManagementData).mockResolvedValue({
     users: [],
     roles: [{ value: 'read_only_viewer', label: 'Read-Only Viewer' }],
@@ -130,6 +136,53 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'No devices yet' })).toBeInTheDocument()
     expect(getDeviceManagementData).toHaveBeenCalledOnce()
+  })
+
+  it('keeps deep-linked interface pages inside the Devices section', async () => {
+    const device = {
+      id: 10,
+      name: 'Core Router',
+      site: { id: 1, name: 'North', isActive: true },
+      managementAddress: '192.0.2.10',
+      snmpVersion: 'v2c' as const,
+      snmpPort: 161,
+      snmpUsername: '',
+      snmpAuthProtocol: '',
+      snmpPrivacyProtocol: '',
+      description: '',
+      isActive: true,
+      hasSnmpCommunity: true,
+      hasSnmpAuthKey: false,
+      hasSnmpPrivacyKey: false,
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    }
+    vi.mocked(getDeviceManagementData).mockResolvedValue({
+      devices: [device],
+      sites: [device.site],
+    })
+    vi.mocked(getDeviceOverview).mockResolvedValue({
+      device,
+      interfaces: [
+        {
+          id: 30,
+          ifIndex: 2,
+          name: 'eth0',
+          description: 'Uplink',
+          alias: '',
+          ifType: 6,
+          speedBps: 1_000_000_000,
+          macAddress: '',
+        },
+      ],
+    })
+    vi.mocked(getDeviceHistory).mockResolvedValue({ range: '1h', series: [] })
+    window.location.hash = '#devices/10/interfaces/30'
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Devices' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'eth0' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Devices' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('hides device navigation from users without device-view access', async () => {

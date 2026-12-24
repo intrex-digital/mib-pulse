@@ -960,6 +960,11 @@ summary {
   color: var(--mib-muted);
 }
 
+.user-status.is-unknown {
+  background: color-mix(in srgb, var(--mib-warning) 12%, transparent);
+  color: var(--mib-warning);
+}
+
 .user-card-details {
   display: grid;
   grid-column: 1 / -1;
@@ -1099,6 +1104,20 @@ summary {
   gap: 12px;
 }
 
+.device-name-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.device-name-link:hover {
+  color: var(--mib-primary);
+}
+
 .device-card-list {
   display: grid;
   gap: 12px;
@@ -1186,10 +1205,288 @@ summary {
   line-height: 18px;
 }
 
-.device-edit-button {
+.device-card-actions {
+  display: flex;
   grid-column: 2;
   grid-row: 1;
   align-self: center;
+  gap: 8px;
+}
+
+.device-detail {
+  display: grid;
+  gap: 18px;
+}
+
+.device-back-button {
+  justify-self: start;
+}
+
+.device-detail-card,
+.device-detail-section {
+  display: grid;
+  gap: 18px;
+  border: 1px solid var(--mib-border);
+  border-radius: 12px;
+  background: var(--mib-surface);
+  padding: 20px;
+}
+
+.device-detail-heading,
+.device-detail-title,
+.device-detail-actions,
+.device-section-heading,
+.history-section-heading,
+.history-chart-caption,
+.interface-card-main,
+.interface-card-meta {
+  display: flex;
+  align-items: center;
+}
+
+.device-detail-heading,
+.device-section-heading,
+.history-section-heading,
+.history-chart-caption {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.device-detail-title {
+  min-width: 0;
+  gap: 12px;
+}
+
+.device-detail-title > div {
+  min-width: 0;
+}
+
+.device-detail-title p:last-child {
+  overflow: hidden;
+  margin: 4px 0 0;
+  color: var(--mib-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.device-detail-title h2,
+.device-section-heading h3,
+.history-section-heading h3 {
+  margin: 0;
+  color: var(--mib-text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.device-detail-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.device-detail-actions .user-status {
+  align-self: center;
+}
+
+.device-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--mib-border);
+}
+
+.device-overview-grid dt {
+  margin-bottom: 5px;
+  color: var(--mib-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.device-overview-grid dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--mib-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.device-section-heading {
+  min-height: 38px;
+}
+
+.device-section-heading .eyebrow {
+  margin-bottom: 3px;
+}
+
+.interface-count {
+  color: var(--mib-muted);
+  font-size: 12px;
+}
+
+.interface-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.interface-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--mib-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.interface-card-main {
+  min-width: 0;
+  gap: 10px;
+}
+
+.interface-index {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mib-primary) 10%, transparent);
+  color: var(--mib-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.interface-card-name {
+  min-width: 0;
+}
+
+.interface-card-name h4 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--mib-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.interface-card .interface-card-name p {
+  overflow: hidden;
+  margin: 3px 0 0;
+  color: var(--mib-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.interface-card-meta {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  color: var(--mib-muted);
+  font-size: 11px;
+}
+
+.interface-open-button {
+  white-space: nowrap;
+}
+
+.history-section-heading {
+  margin-top: 3px;
+}
+
+.history-range-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mib-muted);
+  font-size: 11px;
+}
+
+.history-range-picker select:not(:focus) {
+  min-height: 40px;
+  border: 1px solid var(--mib-border);
+  border-radius: 7px;
+  background: var(--mib-surface);
+  padding: 0 9px;
+  color: var(--mib-text);
+  font: inherit;
+}
+
+.history-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.history-chart {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--mib-border);
+  border-radius: 10px;
+  background: var(--mib-surface);
+  padding: 13px 12px 8px;
+}
+
+.history-chart-caption {
+  align-items: flex-start;
+  margin: 0 4px 6px;
+  color: var(--mib-text);
+  font-size: 12px;
+}
+
+.history-chart-caption > span {
+  display: grid;
+  gap: 3px;
+}
+
+.history-chart-caption > span > span,
+.history-chart-caption > strong:last-child {
+  color: var(--mib-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.history-chart-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.history-grid-line {
+  stroke: var(--mib-border);
+  stroke-width: 1;
+}
+
+.history-axis-label {
+  fill: var(--mib-muted);
+  font-size: 10px;
+}
+
+.history-chart-line {
+  stroke: var(--mib-chart-rx);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-chart-point {
+  fill: var(--mib-chart-rx);
+}
+
+.history-chart-svg[data-metric="outboundTraffic"] .history-chart-line,
+.history-chart-svg[data-metric="outputErrors"] .history-chart-line,
+.history-chart-svg[data-metric="outputDiscards"] .history-chart-line {
+  stroke: var(--mib-chart-tx);
 }
 
 .device-form {
@@ -1449,6 +1746,53 @@ summary {
 
   .device-card {
     gap: 14px;
+  }
+
+  .device-card-actions {
+    flex-direction: column;
+  }
+
+  .device-detail-card,
+  .device-detail-section {
+    padding: 15px;
+  }
+
+  .device-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .device-detail-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .interface-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .interface-card-meta {
+    grid-column: 1;
+    justify-content: flex-start;
+    padding-left: 40px;
+  }
+
+  .interface-open-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .history-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .device-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .device-form-actions {

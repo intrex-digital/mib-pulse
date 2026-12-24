@@ -86,7 +86,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-022 Collect device and interface up/down
 - [x] TASK-023 Collect interface traffic, errors and discards
 - [x] TASK-024 Collect CPU, memory and temperature
-- [ ] TASK-025 Build device and interface pages with history graphs
+- [x] TASK-025 Build device and interface pages with history graphs
 - [ ] TASK-026 Receive SNMP traps
 
 TASK-017 adds a read-only asynchronous SNMP client for saved devices. It supports
@@ -134,6 +134,11 @@ where exposed. Hardware samples run every 300 seconds by default. Sensor
 precision and SI scale are normalized to milli-degrees Celsius; signed gauges
 are supported so negative readings remain accurate. Missing or unsupported
 MIB data remains absent rather than being recorded as zero.
+
+TASK-025 adds site-scoped device overview and bounded history APIs, plus
+device/interface detail pages. History supports 1-hour, 6-hour, and 24-hour
+ranges; traffic uses persisted counter deltas to graph Mbps, while errors and
+discards graph per-second rates. Missing samples remain gaps, not zeroes.
 
 ## Phase 4: Alerts
 

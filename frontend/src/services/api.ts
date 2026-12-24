@@ -44,6 +44,41 @@ export interface DeviceManagementData {
   sites: SiteOption[]
 }
 
+export interface InterfaceRecord {
+  id: number
+  ifIndex: number
+  name: string
+  description: string
+  alias: string
+  ifType: number | null
+  speedBps: number | null
+  macAddress: string
+}
+
+export interface DeviceOverview {
+  device: DeviceRecord
+  interfaces: InterfaceRecord[]
+}
+
+export type HistoryRange = '1h' | '6h' | '24h'
+
+export interface HistoryPoint {
+  observedAt: string
+  value: number
+}
+
+export interface HistorySeries {
+  metric: string
+  label: string
+  unit: string
+  points: HistoryPoint[]
+}
+
+export interface DeviceHistory {
+  range: HistoryRange
+  series: HistorySeries[]
+}
+
 export interface DeviceInput {
   siteId: number
   name: string
@@ -285,6 +320,72 @@ function parseDevice(value: unknown): DeviceRecord {
   }
 }
 
+function parseInterface(value: unknown): InterfaceRecord {
+  const iface = requireRecord(value, 'interface')
+  if (
+    typeof iface.id !== 'number' ||
+    typeof iface.ifIndex !== 'number' ||
+    typeof iface.name !== 'string' ||
+    typeof iface.description !== 'string' ||
+    typeof iface.alias !== 'string' ||
+    (iface.ifType !== null && typeof iface.ifType !== 'number') ||
+    (iface.speedBps !== null && typeof iface.speedBps !== 'number') ||
+    typeof iface.macAddress !== 'string'
+  ) {
+    throw new ApiError('The server returned invalid interface data.', 502)
+  }
+  return {
+    id: iface.id,
+    ifIndex: iface.ifIndex,
+    name: iface.name,
+    description: iface.description,
+    alias: iface.alias,
+    ifType: iface.ifType,
+    speedBps: iface.speedBps,
+    macAddress: iface.macAddress,
+  }
+}
+
+function parseHistoryRange(value: unknown): HistoryRange {
+  if (value === '1h' || value === '6h' || value === '24h') {
+    return value
+  }
+  throw new ApiError('The server returned an invalid history range.', 502)
+}
+
+function parseHistory(value: unknown): DeviceHistory {
+  const history = requireRecord(value, 'history')
+  if (!Array.isArray(history.series)) {
+    throw new ApiError('The server returned invalid history data.', 502)
+  }
+  const series = history.series.map((value) => {
+    const item = requireRecord(value, 'metric series')
+    if (
+      typeof item.metric !== 'string' ||
+      typeof item.label !== 'string' ||
+      typeof item.unit !== 'string' ||
+      !Array.isArray(item.points) ||
+      item.points.length === 0
+    ) {
+      throw new ApiError('The server returned invalid metric series data.', 502)
+    }
+    const points = item.points.map((value) => {
+      const point = requireRecord(value, 'history point')
+      if (
+        typeof point.observedAt !== 'string' ||
+        !Number.isFinite(Date.parse(point.observedAt)) ||
+        typeof point.value !== 'number' ||
+        !Number.isFinite(point.value)
+      ) {
+        throw new ApiError('The server returned invalid history point data.', 502)
+      }
+      return { observedAt: point.observedAt, value: point.value }
+    })
+    return { metric: item.metric, label: item.label, unit: item.unit, points }
+  })
+  return { range: parseHistoryRange(history.range), series }
+}
+
 export async function getSessionUser(): Promise<SessionUser> {
   return parseSessionUser(await requestJson('/api/auth/session/'))
 }
@@ -379,6 +480,32 @@ export async function getDeviceManagementData(): Promise<DeviceManagementData> {
     devices: payload.devices.map(parseDevice),
     sites: payload.sites.map(parseSite),
   }
+}
+
+export async function getDeviceOverview(deviceId: number): Promise<DeviceOverview> {
+  const payload = requireRecord(
+    await requestJson(`/api/devices/${deviceId}/overview/`),
+    'device overview',
+  )
+  if (!Array.isArray(payload.interfaces)) {
+    throw new ApiError('The server returned invalid device overview data.', 502)
+  }
+  return {
+    device: parseDevice(payload.device),
+    interfaces: payload.interfaces.map(parseInterface),
+  }
+}
+
+export async function getDeviceHistory(
+  deviceId: number,
+  range: HistoryRange,
+  interfaceId?: number,
+): Promise<DeviceHistory> {
+  const query = new URLSearchParams({ range })
+  if (interfaceId !== undefined) {
+    query.set('interfaceId', String(interfaceId))
+  }
+  return parseHistory(await requestJson(`/api/devices/${deviceId}/history/?${query.toString()}`))
 }
 
 export async function saveDevice(input: DeviceInput, deviceId?: number): Promise<DeviceRecord> {

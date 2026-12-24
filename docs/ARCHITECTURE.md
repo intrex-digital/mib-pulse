@@ -12,7 +12,7 @@ React + TypeScript, built with Vite.
 | Server data and polling | TanStack Query |
 | Map editor and selection state | Zustand |
 | Large tables (ONU, IPAM) | TanStack Table |
-| Traffic and optical graphs | ECharts |
+| Device and interface history graphs | Accessible SVG line charts; ECharts for future interactive and optical graphs |
 | Weather and topology maps | HTML5 Canvas / SVG |
 
 ## Styling
@@ -164,6 +164,17 @@ Scheduler → Poller → SNMP client → Device
 - The service has a device-egress network for SNMP requests and publishes
   samples to the durable Redis metric stream for persistence by the metric
   writer.
+
+### Device and interface history
+- Device overview and metric history APIs require `device.view` and scope
+  results to the user's assigned active sites.
+- History queries support 1-hour, 6-hour, and 24-hour ranges, return at most
+  720 points per series, and omit unavailable samples rather than filling gaps.
+- Interface octet charts use persisted counter deltas to calculate Mbps;
+  errors and discards are shown as per-second rates. Device gauges include
+  reachability, CPU, memory, and available temperature sensors.
+- Device and interface pages use accessible SVG charts with range selectors
+  and explicit loading, error, and no-history states.
 
 ### Alert flow
 ```
