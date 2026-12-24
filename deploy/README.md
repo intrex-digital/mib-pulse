@@ -82,10 +82,15 @@ $durableConfig = @(
     "appendfsync everysec"
 ) -join "`n"
 Set-Content secrets\redis_durable.conf -Value $durableConfig -Encoding Ascii
+Set-Content secrets\redis_durable_password -Value $redisDurablePassword -NoNewline -Encoding Ascii
 
 docker compose --env-file .env -f deploy\compose.yaml up --build -d
 docker compose --env-file .env -f deploy\compose.yaml run --rm backend python manage.py migrate
 ```
+
+For an existing stack, create `secrets\redis_durable_password` with the same
+password as the `requirepass` directive in `secrets\redis_durable.conf`; do not
+rotate the Redis password as part of this update.
 
 Open <http://127.0.0.1:8080>. Create an administrator with:
 
@@ -103,7 +108,8 @@ durable Redis uses AOF persistence, a dedicated volume, and `noeviction`.
 Neither Redis nor PostgreSQL/PgBouncer publishes a host port.
 The Django signing key, TOTP and device-credential encryption keys, PostgreSQL
 passwords, PgBouncer auth list and Redis configuration are mounted from
-`secrets/`, which is ignored by Git and excluded from Docker build contexts.
+`secrets/`, including the durable Redis client password, which is ignored by
+Git and excluded from Docker build contexts.
 Django reads `DJANGO_SECRET_KEY_FILE`, `TOTP_ENCRYPTION_KEY_FILE`,
 `DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE` and `DB_PASSWORD_FILE`;
 local development can still use their environment-variable counterparts. Keep

@@ -81,7 +81,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
 - [x] TASK-018 Discover device type and interfaces using sysObjectID and device templates
 - [x] TASK-019 Build the polling scheduler and poller service
-- [ ] TASK-020 Add the Redis Streams writer with counter wrap and reset math
+- [x] TASK-020 Add the Redis Streams writer with counter wrap and reset math
 - [ ] TASK-021 Create metric hypertables, retention and compression (needs history periods)
 - [ ] TASK-022 Collect device and interface up/down
 - [ ] TASK-023 Collect interface traffic, errors and discards
@@ -106,7 +106,14 @@ active sites and probes `sysUpTime.0` on a configurable cadence (30 seconds by
 default), with bounded concurrency, non-overlapping cycles, per-device failure
 isolation, structured logs and graceful shutdown. This task establishes
 reachability polling only; status persistence and traffic/resource collection
-remain in TASK-020 through TASK-024.
+remain in TASK-022 through TASK-024.
+
+TASK-020 adds a validated producer for the durable Redis stream
+`mibpulse:metrics:raw` and reusable 32-/64-bit counter delta math. A boundary
+wrap produces a delta; reboot/reset samples produce no delta. The producer
+does not trim the stream, and the database consumer and retention policy wait
+for TASK-021's metric schema. No collector continuously publishes to the stream
+until that consumer is available.
 
 ## Phase 4: Alerts
 

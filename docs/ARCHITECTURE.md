@@ -105,6 +105,20 @@ Scheduler → Poller → SNMP client → Device
      Rules (thresholds, state changes) → Alert engine
 ```
 
+### Raw metrics stream
+- Producers append validated numeric samples to the durable
+  `mibpulse:metrics:raw` stream. Entries contain schema version, device and
+  optional interface IDs, metric name, raw value, UTC observation time, and
+  optional counter width and `sysUpTime`.
+- Counter deltas use the declared 32- or 64-bit modulus. A wrap is counted only
+  when the previous value is at least 75% of the modulus and the new value is
+  at most 25%; a decreasing `sysUpTime` or other decrease is a reset and emits
+  no delta.
+- The producer does not trim entries. The database consumer, acknowledgements
+  and retention policy must be defined with the metric schema in TASK-021.
+  Until that consumer is deployed, collectors must not continuously publish
+  samples to the stream.
+
 ### Device discovery
 - Version-controlled JSON templates live in `drivers/device_templates/`.
 - Match `sysObjectID.0` by the longest numeric OID prefix; the generic template

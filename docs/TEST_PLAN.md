@@ -76,9 +76,11 @@ device-communication behavior remain pending.
 
 - [x] Scheduler selects active devices at active sites and isolates poll failures
 - [x] Poll concurrency is bounded; an overrun does not overlap or catch up
+- [x] Raw Redis samples have a versioned schema and UTC timestamps
+- [x] 32-/64-bit boundary wraps produce deltas; reboot and reset samples do not
 - [ ] Up/down is polled every 30 s and traffic every 60 s
 - [ ] Traffic matches the device's own counters closely
-- [ ] A counter wrap or device reboot causes no false spike
+- [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
 - [ ] A slow or dead device does not delay other devices
 - [ ] Missing data shows as a gap and Unknown, never as zero or Up
 - [ ] CPU, memory and temperature show where the device reports them

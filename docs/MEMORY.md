@@ -27,6 +27,10 @@ generic IF-MIB fallback, and atomic metadata/interface persistence.
 The standalone async poller probes active devices on a configurable schedule,
 with bounded concurrency, per-device failure isolation, and graceful shutdown.
 It does not persist health or metrics; those are subsequent task deliverables.
+Raw numeric samples now have a validated durable Redis Streams producer and
+counter math for 32-/64-bit wraps and device resets. No consumer is deployed
+yet, so the poller does not continuously publish samples; database consumption
+and stream retention are planned with TASK-021's metric schema.
 
 ## Completed
 
@@ -72,10 +76,12 @@ It does not persist health or metrics; those are subsequent task deliverables.
   and atomic device/interface persistence
 - TASK-019: standalone asyncio poller service with scheduled, bounded-concurrency
   SNMP reachability probes and per-device failure isolation
+- TASK-020: validated Redis raw-metric stream producer and tested counter
+  wrap/reset delta calculation
 
 ## Current Task
 
-TASK-020: add the Redis Streams writer with counter wrap and reset math.
+TASK-021: create metric hypertables, retention and compression.
 
 ## Known Issues and Open Points
 
@@ -84,6 +90,7 @@ Needed before or during the MVP:
 - Several decisions in `DECISIONS.md` are still Proposed.
 - Other items marked *(proposed)* in the documents are not confirmed.
 - How long to keep traffic and resource history (TASK-021).
+- Redis stream consumption/acknowledgement and retention policy with TASK-021.
 - Whether the server can be reached from the internet for Telegram (TASK-030, 031).
 - Who may see client details in Telegram groups.
 - Server size is not estimated.
@@ -103,9 +110,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-020.
+1. Start TASK-021.
 
-All 257 backend tests and 20 frontend tests pass. Ruff, Django checks, the
+All 274 backend tests and 20 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full
 frontend lint command still reports pre-existing formatting issues in
 `frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,

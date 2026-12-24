@@ -136,14 +136,20 @@ services:
       DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
       DB_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-30}
       POLL_MAX_CONCURRENCY: ${POLL_MAX_CONCURRENCY:-100}
     secrets:
       - django_secret_key
       - device_credential_encryption_key
       - db_app_password
+      - redis_durable_password
     depends_on:
       pgbouncer:
+        condition: service_healthy
+      redis-durable:
         condition: service_healthy
     restart: unless-stopped
     networks:
@@ -193,6 +199,8 @@ secrets:
     file: ../secrets/redis_cache.conf
   redis_durable_config:
     file: ../secrets/redis_durable.conf
+  redis_durable_password:
+    file: ../secrets/redis_durable_password
   django_secret_key:
     file: ../secrets/django_secret_key
   totp_encryption_key:

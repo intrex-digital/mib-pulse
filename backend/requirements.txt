@@ -10,3 +10,5 @@ gunicorn==27.0.1
 psycopg[binary]==3.3.10
 # PySNMP provides asynchronous SNMPv2c/v3 support under the BSD-2-Clause license.
 pysnmp==7.1.38
+# redis-py provides the asyncio client for Redis Streams (MIT).
+redis==6.4.0
