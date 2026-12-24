@@ -60,8 +60,12 @@ device-communication behavior remain pending.
 
 - [x] SNMP community, authentication, and privacy secrets are encrypted at rest
   with a separate mounted key; missing or incorrect keys fail explicitly
+- [x] SNMPv2c and SNMPv3 authPriv GETs and bounded walks work against simulated
+  loopback devices; unresponsive devices and rejected v2c credentials produce
+  sanitized timeout errors
 - [ ] A v2c device and a v3 (authPriv) device can be added
-- [ ] Wrong credentials and unreachable devices show a clear error
+- [x] Wrong v2c community strings and unresponsive targets return clear,
+  sanitized errors
 - [ ] A duplicate device is refused
 - [ ] Device type and interfaces are discovered; unknown types still work
 - [ ] A new device shows traffic within 5 minutes

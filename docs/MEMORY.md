@@ -21,6 +21,8 @@ surfaces checked across all five roles. Device and interface inventory now
 references the existing Site table, with SNMP credentials encrypted using a
 separate mounted key. Device list, create, and edit are now available through
 audited, capability-checked, site-scoped APIs and the React inventory screen.
+A read-only asynchronous SNMP client now supports v2c and v3 polling primitives
+with bounded requests.
 
 ## Completed
 
@@ -60,10 +62,12 @@ audited, capability-checked, site-scoped APIs and the React inventory screen.
   SNMP credential storage, and a separate mounted encryption key
 - TASK-016: site-scoped device list/create/edit APIs, encrypted credential
   writes with secret-free responses, audit events, and the React inventory UI
+- TASK-017: asynchronous SNMPv2c/v3 GET and bounded-walk client using encrypted
+  device credentials, tested against loopback-only simulated agents
 
 ## Current Task
 
-TASK-017: build the SNMP client for v2c and v3, tested against simulated devices.
+TASK-018: discover device type and interfaces using sysObjectID and templates.
 
 ## Known Issues and Open Points
 
@@ -91,9 +95,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-017.
+1. Start TASK-018.
 
-All 244 backend tests and 20 frontend tests pass. Ruff, Django checks, the
+All 250 backend tests and 20 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full
 frontend lint command still reports pre-existing formatting issues in
 `frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,

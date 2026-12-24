@@ -94,8 +94,8 @@ PostgreSQL + TimescaleDB ← Writers and correlation workers
 
 ### Polling flow
 ```
-Scheduler → Poller → Device
-                       ↓ raw values
+Scheduler → Poller → SNMP client → Device
+                    ↓ raw values
                   Redis Streams
                        ↓
      Writer (counter wrap/reset math, batch insert) → TimescaleDB
@@ -155,6 +155,8 @@ mibpulse/
 - The UI reaches the backend only through `src/services`.
 - API views stay thin; business logic lives in each app's services.
 - Only collectors, diagnostics and device actions talk to network devices.
+- The SNMP client uses credentials from encrypted device records, supports v2c
+  and v3, and bounds request timeouts, retries and walk sizes.
 - Vendor differences go in driver files, not in `if vendor == ...` code.
 
 ### Security

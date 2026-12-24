@@ -82,6 +82,9 @@ task. Items marked *(proposed)* need your confirmation.
 - Prefer SNMPv3 with authentication and privacy. SNMP v1 and v2c send community
   strings in clear text, so use them only on a management network.
 - Use read-only SNMP and device accounts unless a change needs more.
+- The SNMP client only issues GET and GETNEXT walk requests to saved device
+  records. Requests have bounded timeouts, retries and walk sizes; error messages
+  never include credential values.
 - Verify SSH host keys. Telnet is off unless an administrator enables it per device.
 - Traps and flows are accepted only from known devices and are rate limited. They
   can be spoofed, so confirm a serious fault by polling.
