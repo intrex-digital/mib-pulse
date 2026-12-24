@@ -182,6 +182,7 @@ def test_email_and_username_are_unique_without_case_sensitivity() -> None:
 def test_admin_user_creation_allows_an_optional_email_address() -> None:
     assert "email" in AccountsUserCreationForm.base_fields
     assert not AccountsUserCreationForm.base_fields["email"].required
+    assert {"role", "sites"} <= set(AccountsUserCreationForm.base_fields)
 
 
 def test_users_without_email_can_be_created_with_unique_usernames() -> None:

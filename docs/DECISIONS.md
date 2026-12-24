@@ -166,3 +166,15 @@ fallback. Emit Django logs as JSON using the Python standard library.
 **Reason:** File-backed secrets are not embedded in Compose environment values
 or images. Standard-library logging avoids another runtime dependency and gives
 CI and operators consistent structured events.
+
+## ADR-018: Explicit role capabilities and site assignments
+**Status:** Accepted (2026-12-24)
+
+**Decision:** Use five roles with explicit server-side capability sets. Super
+Admin has all capabilities and unrestricted site access; all other roles can
+access only explicitly assigned active sites. Unassigned users have no
+site-scoped access. DRF views without a declared capability are denied.
+
+**Reason:** Least-privilege defaults and explicit site assignment make
+authorization enforceable independently of the frontend. List queries must be
+site-filtered in addition to object-level permission checks.

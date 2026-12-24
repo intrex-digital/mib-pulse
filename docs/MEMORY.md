@@ -10,7 +10,8 @@ Planning documents, the repository scaffold, Django and React foundations, and
 the local Docker Compose stack are in place. Mounted local secrets and
 structured JSON logging are configured. The frontend uses Vite, strict
 TypeScript, and Tailwind CSS v4 with the design palette; product features have
-started with the account model and secure session authentication.
+started with secure session authentication and the initial role and site
+authorization layer.
 
 ## Completed
 
@@ -30,11 +31,13 @@ started with the account model and secure session authentication.
   structured JSON application logs with redaction of sensitive context fields
 - TASK-008: custom username/email user model, CSRF-protected session login and
   logout, 30-minute idle sessions, and database-backed failed-login lockout
+- TASK-009: five roles with server-side capability checks, Site model and
+  explicit assignments, site-scoped permission helpers, and restricted Django
+  admin management
 
 ## Current Task
 
-TASK-009 (not started): add the five roles, sites and server-side permission
-checks.
+TASK-010: add the audit log.
 
 ## Known Issues and Open Points
 
@@ -62,9 +65,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-009.
+1. Start TASK-010.
 
-All 16 backend tests, Ruff, Django system checks, and fresh-database migration
+All 28 backend tests, Ruff, Django system checks, and fresh-database migration
 checks pass. Docker is unavailable in the development environment, so
 container builds and startup remain unverified.
 

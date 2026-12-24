@@ -22,12 +22,19 @@ come from `PRD.md` and are still *(proposed)*.
 - [x] A user can log in and log out
 - [x] Invalid credentials show an error without saying which part was wrong
 - [x] Repeated failed logins are limited
+- [x] Each role has only its declared capabilities; DRF views without a
+  capability declaration are denied
+- [x] Site permissions and queryset scoping enforce assigned active sites;
+  unassigned users have no site-scoped access
 - [ ] Logged-out users cannot reach any page or API, except the login
 - [ ] A wrong or reused TOTP code is refused
 - [ ] Each of the five roles can do only what it is allowed to, also through the API
 - [ ] A user limited to one site cannot see or change another site's devices
 - [ ] A suspended user's sessions and tokens stop working
 - [ ] Logins, role changes and device changes appear in the audit log
+
+The checked authorization tests cover the TASK-009 policy layer. End-to-end
+checks for each feature endpoint remain pending until those endpoints are built.
 
 ## Devices and Discovery
 

@@ -4,7 +4,33 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 
+class UserRole(models.TextChoices):
+    SUPER_ADMIN = "super_admin", "Super Admin"
+    NOC_LEAD = "noc_lead", "NOC Lead"
+    FIBER_TECH = "fiber_tech", "Fiber Tech"
+    IPAM_MANAGER = "ipam_manager", "IPAM Manager"
+    READ_ONLY_VIEWER = "read_only_viewer", "Read-Only Viewer"
+
+
+class Site(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class User(AbstractUser):
+    role = models.CharField(
+        max_length=32,
+        choices=UserRole.choices,
+        default=UserRole.READ_ONLY_VIEWER,
+    )
+    sites = models.ManyToManyField(Site, blank=True, related_name="users")
+
     class Meta(AbstractUser.Meta):
         constraints = [
             models.UniqueConstraint(

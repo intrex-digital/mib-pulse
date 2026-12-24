@@ -33,6 +33,22 @@ task. Items marked *(proposed)* need your confirmation.
 - The server checks role and site scope on every request, live message, export and
   bot command. The UI is never trusted to do it.
 - Users see and act only on what their role and sites allow.
+- The accepted capability matrix is:
+
+  | Role | Capabilities |
+  | --- | --- |
+  | Super Admin | All capabilities; unrestricted site access |
+  | NOC Lead | Dashboard, map, device and alert viewing; alert management |
+  | Fiber Tech | Dashboard, map, device and alert viewing; client details |
+  | IPAM Manager | Dashboard, map, device and IPAM viewing; IPAM management |
+  | Read-Only Viewer | Dashboard and map viewing only |
+
+- Every non-Super-Admin role is limited to explicitly assigned active sites.
+  No site assignments means no site-scoped access. Super Admin can access all
+  sites, including inactive ones. Inactive users have no capabilities.
+- DRF views must declare a required capability; an unannotated view is denied.
+  Site-scoped list views must filter their querysets by assigned sites as well
+  as enforce object-level checks.
 - Telegram actions need a linked, active user with permission.
 - High-risk changes need two-person approval once remediation is built.
 

@@ -48,6 +48,9 @@ Django 5.2 LTS + Django REST Framework.
 
 ## Authentication
 - Django users with roles and permissions, checked on the server for every request.
+- `UserRole` maps to explicit capabilities. DRF views deny access unless they
+  declare a required capability. Site-scoped views also filter querysets to the
+  user's explicitly assigned active sites; Super Admin is unrestricted.
 - UI: secure session cookies with CSRF protection and a 30-minute idle timeout.
 - Scripts and integrations: scoped, revocable API tokens.
 - MFA with TOTP. SSO (OIDC / SAML) in a later release.
@@ -155,6 +158,8 @@ mibpulse/
 
 ### Security
 - Every permission and site scope is checked on the server.
+- Keep role-to-capability policy in the accounts permission layer; list queries
+  must be restricted to assigned active sites, not just object-checked.
 - Device passwords, community strings and keys are encrypted; the encryption key
   comes from a mounted secret, not the database or source code.
 - Secrets never appear in logs, errors or API responses.
