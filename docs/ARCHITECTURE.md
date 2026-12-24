@@ -26,7 +26,7 @@ Django 5.2 LTS + Django REST Framework.
 | REST API, admin, webhooks | Gunicorn |
 | Live updates (WebSocket / SSE) | Django Channels + Daphne |
 | Scheduled jobs (sync, backups, conflict scans) | Celery + django-celery-beat |
-| SNMP polling | Separate async Python service *(proposed: not Celery)* |
+| SNMP polling | Separate async Python service (`run_poller` management command) |
 | Traps and informs | Async receiver on UDP 162 |
 | Correlation and alert dispatch | Redis Streams consumers |
 | Ping, traceroute and other diagnostics | Isolated diagnostic worker |
@@ -117,6 +117,17 @@ Scheduler → Poller → SNMP client → Device
   device identity and upserting interfaces. Interfaces absent from a later
   result are retained; discovery does not delete inventory.
 - Discovery runs in the collector layer, never in an API request.
+
+### SNMP polling
+- The standalone `poller` Compose service runs `python manage.py run_poller`;
+  it does not run inside Gunicorn or Celery.
+- It selects active devices at active sites and probes `sysUpTime.0` every
+  30 seconds by default. `POLL_INTERVAL_SECONDS` and `POLL_MAX_CONCURRENCY`
+  configure the cadence and bounded parallelism.
+- Poll cycles do not overlap or accumulate missed work. A device failure is
+  logged without preventing other devices from being polled.
+- The service has a device-egress network for SNMP requests. It does not yet
+  persist status or metric samples; those collectors are separate tasks.
 
 ### Alert flow
 ```

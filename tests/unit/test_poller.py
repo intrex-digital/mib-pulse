@@ -1,0 +1,158 @@
+import asyncio
+import time
+from types import SimpleNamespace
+
+import pytest
+from apps.accounts.models import Site
+from apps.devices.models import Device
+from collectors.poller import (
+    SYS_UPTIME_OID,
+    PollerService,
+    load_active_devices,
+    poll_device,
+)
+
+
+def test_poll_cycle_isolates_failures_and_respects_concurrency() -> None:
+    devices = [SimpleNamespace(pk=index) for index in range(5)]
+    active = 0
+    peak_active = 0
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return devices
+
+    async def poll(device: SimpleNamespace) -> None:
+        nonlocal active, peak_active
+        active += 1
+        peak_active = max(peak_active, active)
+        try:
+            await asyncio.sleep(0)
+            if device.pk == 2:
+                raise TimeoutError("simulated device timeout")
+        finally:
+            active -= 1
+
+    result = asyncio.run(
+        PollerService(
+            max_concurrent_polls=2,
+            device_loader=load_devices,
+            device_poll=poll,
+        ).poll_once()
+    )
+
+    assert result.device_count == 5
+    assert result.succeeded == 4
+    assert result.failed == 1
+    assert peak_active == 2
+
+
+def test_poll_cycle_surfaces_device_load_failure(caplog: pytest.LogCaptureFixture) -> None:
+    async def load_devices() -> list[SimpleNamespace]:
+        raise OSError("database unavailable")
+
+    result = asyncio.run(
+        PollerService(device_loader=load_devices).poll_once()
+    )
+
+    assert result.load_failed
+    assert "Unable to load devices for poll cycle" in caplog.text
+    assert caplog.records[0].failure_type == "OSError"
+
+
+def test_scheduler_stops_cleanly_after_cycle() -> None:
+    stop_event = asyncio.Event()
+    cycles = 0
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return [SimpleNamespace(pk=1)]
+
+    async def poll(_: SimpleNamespace) -> None:
+        nonlocal cycles
+        cycles += 1
+        stop_event.set()
+
+    async def run() -> None:
+        await PollerService(
+            interval_seconds=60,
+            device_loader=load_devices,
+            device_poll=poll,
+        ).run(stop_event)
+
+    asyncio.run(run())
+    assert cycles == 1
+
+
+def test_scheduler_delays_after_an_overrun_instead_of_catching_up() -> None:
+    stop_event = asyncio.Event()
+    cycle_started_at: list[float] = []
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return [SimpleNamespace(pk=1)]
+
+    async def poll(_: SimpleNamespace) -> None:
+        cycle_started_at.append(time.monotonic())
+        await asyncio.sleep(0.02)
+        if len(cycle_started_at) == 2:
+            stop_event.set()
+
+    async def run() -> None:
+        await PollerService(
+            interval_seconds=0.01,
+            device_loader=load_devices,
+            device_poll=poll,
+        ).run(stop_event)
+
+    asyncio.run(run())
+
+    assert len(cycle_started_at) == 2
+    assert cycle_started_at[1] - cycle_started_at[0] >= 0.025
+
+
+@pytest.mark.django_db(transaction=True)
+def test_load_active_devices_excludes_inactive_devices_and_sites() -> None:
+    active_site = Site.objects.create(name="Active poll site")
+    inactive_site = Site.objects.create(name="Inactive poll site", is_active=False)
+    active_device = Device.objects.create(
+        site=active_site,
+        name="active-poll-device",
+        management_address="192.0.2.31",
+    )
+    inactive_device = Device.objects.create(
+        site=active_site,
+        name="inactive-poll-device",
+        management_address="192.0.2.32",
+        is_active=False,
+    )
+    Device.objects.create(
+        site=inactive_site,
+        name="inactive-site-device",
+        management_address="192.0.2.33",
+    )
+
+    devices = asyncio.run(load_active_devices())
+
+    assert [device.pk for device in devices] == [active_device.pk]
+    assert inactive_device.pk not in [device.pk for device in devices]
+
+
+def test_poll_device_checks_sys_uptime(monkeypatch: pytest.MonkeyPatch) -> None:
+    requested_oids: list[str] = []
+
+    class FakeSNMPClient:
+        def __init__(self, _: object) -> None:
+            pass
+
+        async def __aenter__(self) -> "FakeSNMPClient":
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def get(self, oid: str) -> None:
+            requested_oids.append(oid)
+
+    monkeypatch.setattr("collectors.poller.SNMPClient", FakeSNMPClient)
+
+    asyncio.run(poll_device(SimpleNamespace(pk=1)))
+
+    assert requested_oids == [SYS_UPTIME_OID]

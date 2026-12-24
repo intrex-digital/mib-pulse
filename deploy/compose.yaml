@@ -122,6 +122,34 @@ services:
     networks:
       - backend
 
+  poller:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: ["python", "manage.py", "run_poller"]
+    environment:
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE: /run/secrets/device_credential_encryption_key
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: pgbouncer
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-30}
+      POLL_MAX_CONCURRENCY: ${POLL_MAX_CONCURRENCY:-100}
+    secrets:
+      - django_secret_key
+      - device_credential_encryption_key
+      - db_app_password
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - backend
+      - device-egress
+
   proxy:
     build:
       context: ..
@@ -152,6 +180,7 @@ networks:
   backend:
     internal: true
   frontend:
+  device-egress:
 
 secrets:
   postgres_password:

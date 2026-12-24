@@ -80,7 +80,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-016 Build device add, edit and list
 - [x] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
 - [x] TASK-018 Discover device type and interfaces using sysObjectID and device templates
-- [ ] TASK-019 Build the polling scheduler and poller service
+- [x] TASK-019 Build the polling scheduler and poller service
 - [ ] TASK-020 Add the Redis Streams writer with counter wrap and reset math
 - [ ] TASK-021 Create metric hypertables, retention and compression (needs history periods)
 - [ ] TASK-022 Collect device and interface up/down
@@ -100,6 +100,13 @@ JSON templates, with a generic IF-MIB fallback for unknown devices. Discovery
 validates identity and interface data before atomically saving metadata and
 upserting interfaces; it does not delete interfaces absent from a response.
 Discovery is a collector operation, not a synchronous web request.
+
+TASK-019 adds a standalone asyncio poller service. It loads active devices at
+active sites and probes `sysUpTime.0` on a configurable cadence (30 seconds by
+default), with bounded concurrency, non-overlapping cycles, per-device failure
+isolation, structured logs and graceful shutdown. This task establishes
+reachability polling only; status persistence and traffic/resource collection
+remain in TASK-020 through TASK-024.
 
 ## Phase 4: Alerts
 

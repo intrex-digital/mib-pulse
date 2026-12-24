@@ -24,6 +24,9 @@ audited, capability-checked, site-scoped APIs and the React inventory screen.
 A read-only asynchronous SNMP client now supports v2c and v3 polling primitives
 with bounded requests. Discovery uses sysObjectID-matched JSON templates, a
 generic IF-MIB fallback, and atomic metadata/interface persistence.
+The standalone async poller probes active devices on a configurable schedule,
+with bounded concurrency, per-device failure isolation, and graceful shutdown.
+It does not persist health or metrics; those are subsequent task deliverables.
 
 ## Completed
 
@@ -67,10 +70,12 @@ generic IF-MIB fallback, and atomic metadata/interface persistence.
   device credentials, tested against loopback-only simulated agents
 - TASK-018: sysObjectID template matching, generic IF-MIB interface discovery,
   and atomic device/interface persistence
+- TASK-019: standalone asyncio poller service with scheduled, bounded-concurrency
+  SNMP reachability probes and per-device failure isolation
 
 ## Current Task
 
-TASK-019: build the polling scheduler and poller service.
+TASK-020: add the Redis Streams writer with counter wrap and reset math.
 
 ## Known Issues and Open Points
 
@@ -98,7 +103,7 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-019.
+1. Start TASK-020.
 
 All 257 backend tests and 20 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full

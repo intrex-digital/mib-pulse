@@ -74,6 +74,8 @@ device-communication behavior remain pending.
 
 ## Polling and Graphs
 
+- [x] Scheduler selects active devices at active sites and isolates poll failures
+- [x] Poll concurrency is bounded; an overrun does not overlap or catch up
 - [ ] Up/down is polled every 30 s and traffic every 60 s
 - [ ] Traffic matches the device's own counters closely
 - [ ] A counter wrap or device reboot causes no false spike

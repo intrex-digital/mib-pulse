@@ -63,7 +63,7 @@ and `noeviction`.
 in one instance do not separate memory limits.
 
 ## ADR-007: A separate async service for SNMP polling
-**Status:** Proposed
+**Status:** Accepted (2026-12-24)
 
 **Decision:** Poll with its own Python service. Celery runs scheduled jobs such as
 sync and backup.
