@@ -1,0 +1,113 @@
+# Local Compose stack
+
+This Compose configuration is for local development and binds the web proxy
+only to `127.0.0.1`. It is not a production deployment: HTTP is unencrypted,
+and file-backed Compose secrets are local read-only mounts, not an encrypted
+secret manager. Do not expose this stack to a network.
+
+## Start locally
+
+From the repository root in PowerShell:
+
+```powershell
+if (!(Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+New-Item -ItemType Directory -Force secrets | Out-Null
+
+function New-RandomHexSecret {
+    $bytes = New-Object byte[] 32
+    $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $generator.GetBytes($bytes)
+    } finally {
+        $generator.Dispose()
+    }
+    [System.BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+}
+
+$envValues = @{}
+foreach ($line in Get-Content .env) {
+    if ($line -match '^([^#=]+)=(.*)$') {
+        $envValues[$matches[1]] = $matches[2]
+    }
+}
+$dbAppUser = $envValues["DB_APP_USER"]
+if ($dbAppUser -notmatch '^[a-z_][a-z0-9_]{0,62}$') {
+    throw "DB_APP_USER in .env must be a lowercase PostgreSQL role name."
+}
+
+$postgresPassword = New-RandomHexSecret
+$dbAppPassword = New-RandomHexSecret
+$redisCachePassword = New-RandomHexSecret
+$redisDurablePassword = New-RandomHexSecret
+$djangoKey = & python -c "import secrets; print(secrets.token_urlsafe(50))"
+if ($LASTEXITCODE -ne 0 -or !$djangoKey) {
+    throw "Could not generate the Django secret key."
+}
+
+Set-Content secrets\postgres_password -Value $postgresPassword -NoNewline -Encoding Ascii
+Set-Content secrets\db_app_password -Value $dbAppPassword -NoNewline -Encoding Ascii
+Set-Content secrets\django_secret_key -Value $djangoKey -NoNewline -Encoding Ascii
+Set-Content secrets\pgbouncer_userlist -Value "`"$dbAppUser`" `"$dbAppPassword`"" -Encoding Ascii
+
+$cacheConfig = @(
+    "requirepass $redisCachePassword",
+    "maxmemory 256mb",
+    "maxmemory-policy allkeys-lru",
+    'save ""',
+    "appendonly no"
+) -join "`n"
+Set-Content secrets\redis_cache.conf -Value $cacheConfig -Encoding Ascii
+
+$durableConfig = @(
+    "requirepass $redisDurablePassword",
+    "maxmemory 1gb",
+    "maxmemory-policy noeviction",
+    "appendonly yes",
+    "appendfsync everysec"
+) -join "`n"
+Set-Content secrets\redis_durable.conf -Value $durableConfig -Encoding Ascii
+
+docker compose --env-file .env -f deploy\compose.yaml up --build -d
+docker compose --env-file .env -f deploy\compose.yaml run --rm backend python manage.py migrate
+```
+
+Open <http://127.0.0.1:8080>. Create an administrator with:
+
+```powershell
+docker compose --env-file .env -f deploy\compose.yaml run --rm backend python manage.py createsuperuser
+```
+
+The database initialization script creates TimescaleDB and a separate,
+non-superuser Django role. Initialization scripts run only when PostgreSQL's
+data volume is empty. Removing volumes destroys the local database and Redis
+durable data.
+
+The cache Redis uses bounded memory and eviction without persistence. The
+durable Redis uses AOF persistence, a dedicated volume, and `noeviction`.
+Neither Redis nor PostgreSQL/PgBouncer publishes a host port.
+The Django signing key, PostgreSQL passwords, PgBouncer auth list and Redis
+configuration are mounted from `secrets/`, which is ignored by Git and excluded
+from Docker build contexts. Django reads `DJANGO_SECRET_KEY_FILE` and
+`DB_PASSWORD_FILE`; local development can still use their environment-variable
+counterparts.
+
+Django application logs are newline-delimited JSON on standard error.
+They include a UTC timestamp, level, logger, message and safe structured
+`extra` fields. Sensitive extra-field names are redacted; do not put secrets in
+log messages.
+
+If upgrading a previously initialized TASK-005 database, reuse its existing
+`POSTGRES_PASSWORD`, `DB_APP_PASSWORD` and `DJANGO_SECRET_KEY` values when
+creating the matching files under `secrets/`. Changing a secret file does not
+rotate credentials already stored in an initialized database.
+
+## Production prerequisite
+
+Before any network-accessible deployment, configure a public TLS endpoint and
+certificate, force HTTPS, set `DJANGO_SECURE_COOKIES=true`, set deployment
+hostnames and trusted origins, and provide secrets through an appropriate
+production secret manager. Review container resource limits, backups, firewall
+rules, and secret rotation before exposing the service. This local HTTP proxy
+does not terminate TLS.

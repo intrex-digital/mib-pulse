@@ -1,0 +1,7 @@
+-r requirements.lock
+# pytest runs the backend suite (MIT).
+pytest==9.2.0
+# pytest-django provides Django settings, database, and client fixtures (BSD-3-Clause).
+pytest-django==4.14.0
+# Ruff lints and formats Python (MIT).
+ruff==0.17.8

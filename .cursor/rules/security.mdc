@@ -1,0 +1,17 @@
+---
+description: Security rules for MibPulse changes
+alwaysApply: true
+---
+
+# MibPulse security rules
+
+- Follow `docs/SECURITY.md` and the security section of `docs/RULES.md`.
+- Enforce permissions and site scope on the server for every request and live
+  update; never rely on UI checks.
+- Keep secrets out of source, logs, errors, and API responses. Treat device,
+  trap, syslog, and imported data as untrusted input.
+- Do not construct shell or CLI commands by joining unchecked input.
+- Device changes require permission, confirmation, and an audit entry. Keep
+  automated remediation disabled unless an approved task explicitly enables it.
+- Use only made-up client data in tests; run probes only against authorised
+  address ranges.

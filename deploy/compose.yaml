@@ -1,0 +1,164 @@
+name: mibpulse
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.3-pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      DB_APP_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-app-user.sh:/docker-entrypoint-initdb.d/10-init-app-user.sh:ro
+    secrets:
+      - postgres_password
+      - db_app_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - backend
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.2-p0
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      AUTH_FILE: /run/secrets/pgbouncer_userlist
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: "200"
+      DEFAULT_POOL_SIZE: "20"
+    secrets:
+      - pgbouncer_userlist
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$${DB_USER}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - backend
+
+  redis-cache:
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "/run/secrets/redis_cache_config"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -q NOAUTH"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    secrets:
+      - redis_cache_config
+    restart: unless-stopped
+    networks:
+      - backend
+
+  redis-durable:
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "/run/secrets/redis_durable_config"]
+    volumes:
+      - redis_durable_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -q NOAUTH"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    secrets:
+      - redis_durable_config
+    restart: unless-stopped
+    networks:
+      - backend
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      DJANGO_DEBUG: "false"
+      DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-false}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: pgbouncer
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+    volumes:
+      - django_static:/app/staticfiles
+    secrets:
+      - django_secret_key
+      - db_app_password
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/admin/login/', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    networks:
+      - backend
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: deploy/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    volumes:
+      - django_static:/var/www/static:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+    networks:
+      - backend
+      - frontend
+
+volumes:
+  postgres_data:
+  redis_durable_data:
+  django_static:
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+secrets:
+  postgres_password:
+    file: ../secrets/postgres_password
+  db_app_password:
+    file: ../secrets/db_app_password
+  pgbouncer_userlist:
+    file: ../secrets/pgbouncer_userlist
+  redis_cache_config:
+    file: ../secrets/redis_cache.conf
+  redis_durable_config:
+    file: ../secrets/redis_durable.conf
+  django_secret_key:
+    file: ../secrets/django_secret_key
