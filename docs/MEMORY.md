@@ -14,7 +14,8 @@ started with secure session authentication and the initial role and site
 authorization layer, plus an append-only audit log for authentication and
 account/site administration. Users can opt into TOTP, with encrypted
 authenticator secrets and one-time recovery codes. The frontend now has a
-responsive app shell, theme controls, and reusable feedback states.
+responsive app shell, login and optional TOTP flow, account controls, and
+Super-Admin-only user management.
 
 ## Completed
 
@@ -44,10 +45,13 @@ responsive app shell, theme controls, and reusable feedback states.
   Django admin, encrypted secrets, one-time recovery codes, and rate limiting
 - TASK-012: responsive shell navigation, system-aware light/dark themes, and
   accessible shared UI states
+- TASK-013: login and session gate, account logout, capability-gated user
+  management screens, and audited user/session APIs with CSRF and password
+  validation
 
 ## Current Task
 
-TASK-013: build the login and user management screens.
+TASK-014: test permissions for every role.
 
 ## Known Issues and Open Points
 
@@ -75,14 +79,13 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-013.
+1. Start TASK-014.
 
-All 46 backend tests and 7 frontend tests pass. Django checks, fresh-database
-migrations, the frontend production build, and changed-file Biome checks pass.
-The full frontend lint command still reports formatting issues in the existing
-`frontend/src/main.tsx`, `frontend/src/test/setup.ts` and
-`frontend/vite.config.ts` files. Docker is
-unavailable, so container builds and startup remain unverified.
+All 51 backend tests and 14 frontend tests pass. Ruff, Django checks, the
+frontend production build, and changed-file Biome checks pass. The full
+frontend lint command still reports pre-existing formatting issues in
+`frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,
+so container builds and startup remain unverified.
 
 ## How to Update This File
 

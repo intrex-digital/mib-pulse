@@ -25,6 +25,12 @@ come from `PRD.md` and are still *(proposed)*.
 - [x] Shared loading, empty, error, success and connection-lost states provide
   accessible feedback and relevant retry or action controls
 - [x] A user can log in and log out
+- [x] The app shows password login to anonymous users, completes optional TOTP
+  or recovery-code challenges, and returns signed-out users to login
+- [x] Super Admin can list, create, edit, deactivate, and change passwords for
+  user accounts, including roles and site assignments
+- [x] User-management writes enforce CSRF and server-side capability checks,
+  reject inactive site assignments, and never return passwords or TOTP secrets
 - [x] Invalid credentials show an error without saying which part was wrong
 - [x] Repeated failed logins are limited
 - [x] Each role has only its declared capabilities; DRF views without a

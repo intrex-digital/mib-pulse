@@ -11,12 +11,16 @@ import {
   PanelLeftOpen,
   Router,
   Search,
+  UserRound,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { EmptyState } from '../components/FeedbackStates'
+import { useCallback, useEffect, useState } from 'react'
+import { EmptyState, ErrorState, LoadingState } from '../components/FeedbackStates'
 import { ThemeProvider } from '../components/ThemeProvider'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { LoginScreen } from '../features/auth/LoginScreen'
+import { UserManagementScreen } from '../features/users/UserManagementScreen'
+import { ApiError, getSessionUser, type SessionUser, signOut } from '../services/api'
 
 interface Section {
   id: string
@@ -58,16 +62,28 @@ const sections: Section[] = [
   },
 ]
 const dashboardSection = sections[0]
-
-function getActiveSection(): Section {
-  const hash = window.location.hash.slice(1)
-  return sections.find((section) => section.id === hash) ?? sections[0]
+const usersSection: Section = {
+  id: 'users',
+  label: 'Users',
+  description: 'Manage user accounts, roles, and site access.',
+  Icon: UserRound,
 }
 
-function AppShell() {
-  const [activeSection, setActiveSection] = useState(getActiveSection)
+function getActiveSection(canManageUsers: boolean): Section {
+  const hash = window.location.hash.slice(1)
+  const availableSections = canManageUsers ? [...sections, usersSection] : sections
+  return availableSections.find((section) => section.id === hash) ?? dashboardSection
+}
+
+function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () => void }) {
+  const [activeSection, setActiveSection] = useState(() => getActiveSection(user.canManageUsers))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+  const availableSections = user.canManageUsers ? [...sections, usersSection] : sections
+  const displayName = `${user.firstName} ${user.lastName}`.trim() || user.username
+  const avatarLabel = displayName.slice(0, 1).toLocaleUpperCase()
 
   const navigateToSection = (section: Section) => {
     const hash = `#${section.id}`
@@ -79,10 +95,27 @@ function AppShell() {
   }
 
   useEffect(() => {
-    const updateSection = () => setActiveSection(getActiveSection())
+    const updateSection = () => setActiveSection(getActiveSection(user.canManageUsers))
     window.addEventListener('hashchange', updateSection)
     return () => window.removeEventListener('hashchange', updateSection)
-  }, [])
+  }, [user.canManageUsers])
+
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    setSignOutError(null)
+    try {
+      await signOut()
+      onSignedOut()
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSignedOut()
+        return
+      }
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out. Try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
 
   useEffect(() => {
     if (!mobileNavigationOpen) {
@@ -158,16 +191,29 @@ function AppShell() {
           </div>
           <ThemeToggle />
           <details className="account-menu">
-            <summary aria-label="Account menu, signed out">
+            <summary aria-label={`Account menu, ${user.username}`}>
               <span aria-hidden="true" className="account-avatar">
-                <span>?</span>
+                <span>{avatarLabel}</span>
               </span>
-              <span className="account-label">Signed out</span>
+              <span className="account-label">{displayName}</span>
               <ChevronDown aria-hidden="true" className="account-chevron" size={16} />
             </summary>
             <div className="account-popover">
-              <strong>Not signed in</strong>
-              <p>Sign-in and profile controls will be available in the next task.</p>
+              <strong>{displayName}</strong>
+              <p>{user.roleLabel}</p>
+              {signOutError && (
+                <p className="account-error" role="alert">
+                  {signOutError}
+                </p>
+              )}
+              <button
+                className="button-secondary account-sign-out"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+                type="button"
+              >
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
             </div>
           </details>
         </div>
@@ -206,7 +252,7 @@ function AppShell() {
             </button>
           </div>
           <nav aria-label="Main menu" className="sidebar-navigation">
-            {sections.map((section) => {
+            {availableSections.map((section) => {
               const { id, label, Icon } = section
               return (
                 <a
@@ -246,6 +292,10 @@ function AppShell() {
                 title="No network data yet"
               />
             </div>
+          ) : activeSection.id === 'users' && user.canManageUsers ? (
+            <div className="dashboard-content">
+              <UserManagementScreen currentUserId={user.id} />
+            </div>
           ) : (
             <EmptyState
               description={`${activeSection.label} data and controls will appear here as the related features are built.`}
@@ -261,9 +311,52 @@ function AppShell() {
 function App() {
   return (
     <ThemeProvider>
-      <AppShell />
+      <AuthenticatedApp />
     </ThemeProvider>
   )
+}
+
+function AuthenticatedApp() {
+  const [user, setUser] = useState<SessionUser | null>(null)
+  const [checkingSession, setCheckingSession] = useState(true)
+  const [sessionError, setSessionError] = useState<string | null>(null)
+
+  const loadSession = useCallback(async () => {
+    setCheckingSession(true)
+    setSessionError(null)
+    try {
+      setUser(await getSessionUser())
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setUser(null)
+      } else {
+        setSessionError(error instanceof Error ? error.message : 'Could not verify your session.')
+      }
+    } finally {
+      setCheckingSession(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadSession()
+  }, [loadSession])
+
+  if (checkingSession) {
+    return <LoadingState label="Checking your session" />
+  }
+  if (sessionError !== null) {
+    return (
+      <ErrorState
+        message={sessionError}
+        onRetry={() => void loadSession()}
+        title="Could not connect"
+      />
+    )
+  }
+  if (user === null) {
+    return <LoginScreen onAuthenticated={setUser} />
+  }
+  return <AppShell onSignedOut={() => setUser(null)} user={user} />
 }
 
 export default App

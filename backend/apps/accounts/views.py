@@ -8,6 +8,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 
 from apps.accounts.mfa import begin_totp_challenge, clear_totp_challenge
+from apps.accounts.models import User
+from apps.accounts.permissions import Capability, has_capability
 from apps.audit.services import record_event
 
 MAX_IDENTIFIER_LENGTH = 254
@@ -20,6 +22,30 @@ def csrf_token(request: HttpRequest) -> JsonResponse:
     if request.method != "GET":
         return JsonResponse({"detail": "Method not allowed."}, status=405)
     return JsonResponse({"csrfToken": get_token(request)})
+
+
+@never_cache
+def session_view(request: HttpRequest) -> JsonResponse:
+    if request.method != "GET":
+        return JsonResponse({"detail": "Method not allowed."}, status=405)
+    if not request.user.is_authenticated:
+        return JsonResponse({"detail": "Authentication required."}, status=401)
+
+    user: User = request.user
+    return JsonResponse(
+        {
+            "user": {
+                "id": user.pk,
+                "username": user.get_username(),
+                "email": user.email,
+                "firstName": user.first_name,
+                "lastName": user.last_name,
+                "role": user.role,
+                "roleLabel": user.get_role_display(),
+                "canManageUsers": has_capability(user, Capability.USER_MANAGE),
+            }
+        }
+    )
 
 
 @never_cache

@@ -18,6 +18,10 @@ npm ci
 npm run dev
 ```
 
+For local login and user management, start the Django backend in a second
+terminal using the setup in `backend/README.md`. Vite proxies `/api/` requests
+to `http://127.0.0.1:8000`.
+
 Run the frontend checks from `frontend/`:
 
 ```powershell

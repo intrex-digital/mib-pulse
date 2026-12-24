@@ -12,6 +12,7 @@ Run these commands from the repository root:
 python -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.lock
 $env:DJANGO_DEBUG = "true"
+$env:DJANGO_CSRF_TRUSTED_ORIGINS = "http://127.0.0.1:5173,http://localhost:5173"
 $env:SQLITE_DB_PATH = "backend\mibpulse.sqlite3"
 $env:DJANGO_SECRET_KEY = (& backend\.venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
 New-Item -ItemType Directory -Force secrets | Out-Null
@@ -46,6 +47,10 @@ The authentication API is under `/api/auth/`: fetch `csrf/` before sending
 JSON `identifier` and `password` to `login/`, then send the returned CSRF token
 in the `X-CSRFToken` header for login and `logout/`. The identifier accepts a
 username or, when one is set, a unique email address.
+The user and site administration API is restricted to users with the
+`user.manage` capability. It supports listing users, creating accounts, editing
+roles and active site assignments, deactivating accounts, and setting a new
+password; passwords and TOTP secrets are never returned.
 
 TOTP is optional. While signed in, `GET totp/status/` reports enrollment state;
 `POST totp/setup/` accepts the current password and returns a provisioning URI

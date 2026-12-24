@@ -35,7 +35,7 @@ Exit: each role sees and does only what it is allowed to.
 - [x] TASK-010 Add the audit log
 - [x] TASK-011 Add TOTP two-step login
 - [x] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
-- [ ] TASK-013 Build the login and user management screens
+- [x] TASK-013 Build the login and user management screens
 - [ ] TASK-014 Test permissions for every role
 
 TASK-009 implements the accepted role capability matrix and explicit site
@@ -56,8 +56,13 @@ admin login.
 
 TASK-012 provides the responsive app header and collapsible navigation, a
 system-aware light/dark theme switch, and reusable loading, empty, error,
-success, and connection-lost states. Feature data and account controls remain
-unavailable until their respective tasks are implemented.
+success, and connection-lost states.
+
+TASK-013 adds the password and optional TOTP/recovery-code login flow, session
+gate, account menu/logout, and Super-Admin-only user management screens. The
+session and user-management APIs enforce authentication, capability checks,
+CSRF on mutations, active-site assignment validation, password policy, and
+auditing; responses exclude passwords and TOTP secrets.
 
 ## Phase 3: Devices and polling
 
