@@ -40,8 +40,8 @@ class MetricSample(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=Q(value__gte=0),
-                name="metric_sample_value_nonnegative",
+                condition=Q(value__gte=-(1 << 63)),
+                name="metric_sample_value_minimum",
             ),
             models.CheckConstraint(
                 condition=Q(delta_value__isnull=True) | Q(delta_value__gte=0),

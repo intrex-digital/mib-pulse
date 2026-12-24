@@ -85,7 +85,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-021 Create metric hypertables, retention and compression
 - [x] TASK-022 Collect device and interface up/down
 - [x] TASK-023 Collect interface traffic, errors and discards
-- [ ] TASK-024 Collect CPU, memory and temperature
+- [x] TASK-024 Collect CPU, memory and temperature
 - [ ] TASK-025 Build device and interface pages with history graphs
 - [ ] TASK-026 Receive SNMP traps
 
@@ -127,6 +127,13 @@ by default while status remains on the 30-second cadence. It prefers 64-bit
 `ifHCInOctets`/`ifHCOutOctets` and falls back per interface to 32-bit octets.
 All counters include the device `sysUpTime` so the metric writer can distinguish
 resets from valid 32-/64-bit wraps.
+
+TASK-024 collects average processor load and combined RAM utilization from
+HOST-RESOURCES-MIB, and per-sensor Celsius readings from ENTITY-SENSOR-MIB
+where exposed. Hardware samples run every 300 seconds by default. Sensor
+precision and SI scale are normalized to milli-degrees Celsius; signed gauges
+are supported so negative readings remain accurate. Missing or unsupported
+MIB data remains absent rather than being recorded as zero.
 
 ## Phase 4: Alerts
 

@@ -25,14 +25,15 @@ A read-only asynchronous SNMP client now supports v2c and v3 polling primitives
 with bounded requests. Discovery uses sysObjectID-matched JSON templates, a
 generic IF-MIB fallback, and atomic metadata/interface persistence.
 The standalone async poller probes device reachability and IF-MIB interface
-operational status every 30 seconds by default, and traffic octets, errors and
-discards every 60 seconds. Traffic prefers 64-bit counters with per-interface
-32-bit octet fallback. Known status and counter samples publish to Redis;
-unknown or unobserved interfaces are not reported as down. TASK-021 adds
-TimescaleDB storage and a batched Redis consumer that acknowledges stream
-entries only after database persistence. Raw samples are compressed after
-7 days and retained for 30 days; hourly and daily rollups are retained for
-2 years.
+operational status every 30 seconds by default, traffic octets/errors/discards
+every 60 seconds, and CPU, memory, and temperature every 300 seconds.
+Traffic prefers 64-bit counters with per-interface 32-bit octet fallback.
+HOST-RESOURCES-MIB CPU/RAM and ENTITY-SENSOR-MIB Celsius samples publish when
+available; signed gauges preserve negative temperatures. Unknown or unobserved
+interfaces are not reported as down. TASK-021 adds TimescaleDB storage and a
+batched Redis consumer that acknowledges stream entries only after database
+persistence. Raw samples are compressed after 7 days and retained for 30 days;
+hourly and daily rollups are retained for 2 years.
 
 ## Completed
 
@@ -86,10 +87,12 @@ entries only after database persistence. Raw samples are compressed after
   the poller and durable metrics stream
 - TASK-023: interface traffic octets, errors and discards collected at a
   configurable 60-second default cadence
+- TASK-024: CPU load, RAM utilization and normalized ENTITY-SENSOR-MIB
+  temperatures collected every 300 seconds
 
 ## Current Task
 
-TASK-024: collect CPU, memory and temperature.
+TASK-025: build device and interface pages with history graphs.
 
 ## Known Issues and Open Points
 
@@ -116,9 +119,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-024.
+1. Start TASK-025.
 
-All 286 backend tests pass. Ruff lint/format, Django checks and fresh-database
+All 297 backend tests pass. Ruff lint/format, Django checks and fresh-database
 migration consistency also pass. Docker remains unavailable for live
 Redis/Timescale verification. The full frontend lint command reports
 pre-existing formatting issues in `frontend/src/main.tsx` and

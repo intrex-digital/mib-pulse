@@ -87,11 +87,13 @@ device-communication behavior remain pending.
   against the pinned PostgreSQL/TimescaleDB container
 - [x] Up/down is polled every 30 s
 - [x] Traffic, errors and discards are polled every 60 s
+- [x] CPU and RAM are collected where HOST-RESOURCES-MIB provides them, and
+  operational Celsius sensors are normalized with their reported scale and
+  precision; absent optional MIBs do not create zero-valued samples
 - [ ] Traffic matches the device's own counters closely
 - [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
 - [ ] A slow or dead device does not delay other devices
 - [ ] Missing data shows as a gap and Unknown, never as zero or Up
-- [ ] CPU, memory and temperature show where the device reports them
 - [ ] Traps and informs are received and linked to the right device
 - [ ] A malformed trap or hostile device name causes no error or script execution
 

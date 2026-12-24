@@ -83,6 +83,39 @@ def test_parse_raw_metric_sample_rejects_unknown_schema() -> None:
         parse_raw_metric_sample({"schema_version": "2"})
 
 
+def test_parse_raw_metric_sample_accepts_signed_temperature_gauge() -> None:
+    sample = parse_raw_metric_sample(
+        {
+            "schema_version": "1",
+            "device_id": "5",
+            "interface_id": "",
+            "metric": "temperatureMilliCelsius.1",
+            "value": "-2500",
+            "observed_at": "2026-01-01T00:00:00.000000Z",
+            "counter_bits": "",
+            "sys_uptime": "",
+        }
+    )
+
+    assert sample.value == -2500
+
+
+def test_parse_raw_metric_sample_rejects_negative_counter() -> None:
+    with pytest.raises(ValueError, match="Counter value"):
+        parse_raw_metric_sample(
+            {
+                "schema_version": "1",
+                "device_id": "5",
+                "interface_id": "17",
+                "metric": "ifHCInOctets",
+                "value": "-1",
+                "observed_at": "2026-01-01T00:00:00.000000Z",
+                "counter_bits": "64",
+                "sys_uptime": "",
+            }
+        )
+
+
 @pytest.mark.django_db(transaction=True)
 def test_consumer_persists_counter_delta_before_acknowledging() -> None:
     entries = [

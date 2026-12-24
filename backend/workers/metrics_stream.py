@@ -13,6 +13,7 @@ from redis.asyncio import Redis
 RAW_METRIC_STREAM = "mibpulse:metrics:raw"
 _METRIC_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_.:-]{0,127}$")
 _MAX_COUNTER_VALUE = (1 << 64) - 1
+_MIN_GAUGE_VALUE = -(1 << 63)
 _MAX_SYS_UPTIME = (1 << 32) - 1
 _MAX_DATABASE_ID = (1 << 63) - 1
 
@@ -55,16 +56,20 @@ class RawMetricSample:
         if (
             not isinstance(self.value, int)
             or isinstance(self.value, bool)
-            or not 0 <= self.value <= _MAX_COUNTER_VALUE
+            or not _MIN_GAUGE_VALUE <= self.value <= _MAX_COUNTER_VALUE
         ):
-            raise ValueError("Metric values must be non-negative 64-bit integers.")
+            raise ValueError(
+                "Metric values must fit the supported signed/unsigned range."
+            )
         if self.counter_bits is not None and (
             not isinstance(self.counter_bits, int)
             or isinstance(self.counter_bits, bool)
             or self.counter_bits not in (32, 64)
         ):
             raise ValueError("Counter width must be 32 or 64 bits.")
-        if self.counter_bits is not None and self.value >= 1 << self.counter_bits:
+        if self.counter_bits is not None and not (
+            0 <= self.value < 1 << self.counter_bits
+        ):
             raise ValueError("Counter value does not fit its declared width.")
         if self.sys_uptime is not None and (
             not isinstance(self.sys_uptime, int)

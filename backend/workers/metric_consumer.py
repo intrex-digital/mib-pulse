@@ -27,7 +27,7 @@ DEFAULT_BATCH_SIZE = 500
 MAX_BATCH_SIZE = 1000
 READ_BLOCK_MILLISECONDS = 5000
 PENDING_IDLE_MILLISECONDS = 60_000
-_UNSIGNED_INTEGER = re.compile(r"^(?:0|[1-9][0-9]*)$")
+_INTEGER = re.compile(r"^(?:0|[1-9][0-9]*|-[1-9][0-9]*)$")
 _MAX_UNSIGNED_INTEGER_DIGITS = 20
 StreamEntry = tuple[str, Mapping[str, str]]
 SampleEntry = tuple[str, RawMetricSample]
@@ -154,9 +154,9 @@ def parse_raw_metric_sample(fields: Mapping[str, str]) -> RawMetricSample:
         if (
             not isinstance(value, str)
             or len(value) > _MAX_UNSIGNED_INTEGER_DIGITS
-            or not _UNSIGNED_INTEGER.fullmatch(value)
+            or not _INTEGER.fullmatch(value)
         ):
-            raise ValueError(f"Metric field {name} must be an unsigned integer.")
+            raise ValueError(f"Metric field {name} must be a supported integer.")
         return int(value)
 
     timestamp = fields.get("observed_at")

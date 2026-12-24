@@ -29,8 +29,10 @@ def test_poll_cycle_isolates_failures_and_respects_concurrency() -> None:
         device: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> None:
         assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
         nonlocal active, peak_active
         active += 1
         peak_active = max(peak_active, active)
@@ -79,8 +81,10 @@ def test_scheduler_stops_cleanly_after_cycle() -> None:
         _: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> None:
         assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
         nonlocal cycles
         cycles += 1
         stop_event.set()
@@ -107,8 +111,10 @@ def test_scheduler_delays_after_an_overrun_instead_of_catching_up() -> None:
         _: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> None:
         assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
         cycle_started_at.append(time.monotonic())
         await asyncio.sleep(0.02)
         if len(cycle_started_at) == 2:
@@ -195,6 +201,7 @@ def test_poll_device_checks_sys_uptime(monkeypatch: pytest.MonkeyPatch) -> None:
                 interfaces=SimpleNamespace(all=lambda: interfaces),
             ),
             collect_traffic=False,
+            collect_hardware=False,
         )
     )
 
@@ -205,6 +212,50 @@ def test_poll_device_checks_sys_uptime(monkeypatch: pytest.MonkeyPatch) -> None:
         (INTERFACE_OPER_STATUS_METRIC, 0),
     ]
     assert [sample.interface_id for sample in samples[1:]] == [101, 102]
+
+
+def test_poll_device_collects_hardware_metrics_on_requested_cycles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def collect_hardware(
+        _: object,
+        *,
+        device_id: int,
+        observed_at: object,
+    ) -> list[object]:
+        return [SimpleNamespace(device_id=device_id, metric="cpuUsagePercent")]
+
+    class FakeSNMPClient:
+        def __init__(self, _: object) -> None:
+            pass
+
+        async def __aenter__(self) -> "FakeSNMPClient":
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def get(self, oid: str) -> SNMPValue:
+            return SNMPValue(oid, "12345")
+
+        async def walk(self, oid: str, *, max_rows: int) -> list[SNMPValue]:
+            return []
+
+    monkeypatch.setattr("collectors.poller.SNMPClient", FakeSNMPClient)
+    monkeypatch.setattr("collectors.poller.collect_hardware_metrics", collect_hardware)
+
+    samples = asyncio.run(
+        poll_device(
+            SimpleNamespace(pk=17, interfaces=SimpleNamespace(all=lambda: [])),
+            collect_traffic=False,
+            collect_hardware=True,
+        )
+    )
+
+    assert [sample.metric for sample in samples] == [
+        DEVICE_UP_METRIC,
+        "cpuUsagePercent",
+    ]
 
 
 def test_poll_timeout_publishes_device_down_status() -> None:
@@ -223,8 +274,10 @@ def test_poll_timeout_publishes_device_down_status() -> None:
         _: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> None:
         assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
         raise SNMPTimeoutError("timeout")
 
     writer = FakeWriter()
@@ -259,8 +312,10 @@ def test_poll_cycle_publishes_collected_status_samples() -> None:
         _: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> list[object]:
         assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
         return [
             SimpleNamespace(metric=DEVICE_UP_METRIC, value=1),
             SimpleNamespace(metric=INTERFACE_OPER_STATUS_METRIC, value=0),
@@ -366,6 +421,7 @@ def test_poll_device_collects_high_capacity_and_fallback_counters(
 
 def test_traffic_counters_are_sampled_at_the_configured_interval() -> None:
     traffic_polls: list[bool] = []
+    hardware_polls: list[bool] = []
 
     async def load_devices() -> list[SimpleNamespace]:
         return [SimpleNamespace(pk=1)]
@@ -374,13 +430,16 @@ def test_traffic_counters_are_sampled_at_the_configured_interval() -> None:
         _: SimpleNamespace,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> list[object]:
         traffic_polls.append(collect_traffic)
+        hardware_polls.append(collect_hardware)
         return []
 
     async def exercise() -> None:
         service = PollerService(
             traffic_interval_seconds=0.02,
+            hardware_interval_seconds=0.05,
             device_loader=load_devices,
             device_poll=poll,
         )
@@ -388,7 +447,10 @@ def test_traffic_counters_are_sampled_at_the_configured_interval() -> None:
         await service.poll_once()
         await asyncio.sleep(0.03)
         await service.poll_once()
+        await asyncio.sleep(0.03)
+        await service.poll_once()
 
     asyncio.run(exercise())
 
-    assert traffic_polls == [True, False, True]
+    assert traffic_polls == [True, False, True, True]
+    assert hardware_polls == [True, False, False, True]

@@ -142,9 +142,11 @@ Scheduler → Poller → SNMP client → Device
   it does not run inside Gunicorn or Celery.
 - It selects active devices at active sites, probes `sysUpTime.0`, and walks
   IF-MIB `ifOperStatus` every 30 seconds by default. It collects interface
-  octets, errors and discards every 60 seconds by default.
-  `POLL_INTERVAL_SECONDS`, `POLL_TRAFFIC_INTERVAL_SECONDS` and
-  `POLL_MAX_CONCURRENCY` configure the cadences and bounded parallelism.
+  octets, errors and discards every 60 seconds and CPU, memory, and temperature
+  every 300 seconds by default.
+  `POLL_INTERVAL_SECONDS`, `POLL_TRAFFIC_INTERVAL_SECONDS`,
+  `POLL_HARDWARE_INTERVAL_SECONDS` and `POLL_MAX_CONCURRENCY` configure the
+  cadences and bounded parallelism.
 - Poll cycles do not overlap or accumulate missed work. A device failure is
   logged without preventing other devices from being polled.
 - Successful probes publish `deviceUp=1`; SNMP timeouts publish `deviceUp=0`.
@@ -154,6 +156,11 @@ Scheduler → Poller → SNMP client → Device
   back per interface to 32-bit octet counters when needed. The poller also
   records 32-bit input/output errors and discards with `sysUpTime` for reset
   detection; counter deltas are computed by the metric writer.
+- Optional HOST-RESOURCES-MIB rows provide average processor load and combined
+  RAM utilization. ENTITY-SENSOR-MIB Celsius sensors are emitted individually
+  in milli-degrees Celsius with their sensor index in the metric name. Missing
+  or unsupported hardware MIB data produces no sample; it is never replaced
+  with zero. Metric gauges may be signed to represent below-zero temperatures.
 - The service has a device-egress network for SNMP requests and publishes
   samples to the durable Redis metric stream for persistence by the metric
   writer.

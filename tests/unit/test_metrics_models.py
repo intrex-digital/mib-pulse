@@ -3,7 +3,6 @@ from decimal import Decimal
 
 import pytest
 from apps.metrics.models import MetricSample
-from django.db import IntegrityError, transaction
 
 
 @pytest.mark.django_db
@@ -24,12 +23,12 @@ def test_metric_sample_uses_composite_key_and_decimal_storage() -> None:
 
 
 @pytest.mark.django_db
-def test_metric_sample_rejects_negative_values() -> None:
-    with pytest.raises(IntegrityError):
-        with transaction.atomic():
-            MetricSample.objects.create(
-                observed_at=datetime(2026, 12, 24, tzinfo=timezone.utc),
-                device_id=42,
-                metric="ifInOctets",
-                value=Decimal("-1"),
-            )
+def test_metric_sample_stores_signed_temperature_values() -> None:
+    sample = MetricSample.objects.create(
+        observed_at=datetime(2026, 12, 24, tzinfo=timezone.utc),
+        device_id=42,
+        metric="temperatureMilliCelsius.1",
+        value=Decimal("-2500"),
+    )
+
+    assert MetricSample.objects.get(pk=sample.pk).value == Decimal("-2500")

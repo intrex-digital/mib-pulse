@@ -14,6 +14,7 @@ from asgiref.sync import sync_to_async
 from django.db import close_old_connections
 from workers.metrics_stream import RawMetricSample
 
+from collectors.hardware_metrics import collect_hardware_metrics
 from collectors.snmp_client import SNMPClient, SNMPError, SNMPTimeoutError
 
 LOGGER = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ DEVICE_UP_METRIC = "deviceUp"
 INTERFACE_OPER_STATUS_METRIC = "ifOperStatus"
 DEFAULT_POLL_INTERVAL_SECONDS = 30.0
 DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS = 60.0
+DEFAULT_HARDWARE_POLL_INTERVAL_SECONDS = 300.0
 DEFAULT_MAX_CONCURRENT_POLLS = 100
 MAX_CONCURRENT_POLLS = 1000
 MAX_INTERFACE_STATUS_ROWS = 5000
@@ -55,6 +57,7 @@ class DevicePoll(Protocol):
         device: Device,
         *,
         collect_traffic: bool,
+        collect_hardware: bool,
     ) -> Sequence[RawMetricSample] | None: ...
 
 
@@ -91,6 +94,7 @@ async def poll_device(
     device: Device,
     *,
     collect_traffic: bool = True,
+    collect_hardware: bool = True,
 ) -> list[RawMetricSample]:
     async with SNMPClient(device) as client:
         uptime_response = await client.get(SYS_UPTIME_OID)
@@ -147,6 +151,14 @@ async def poll_device(
                     client,
                     interfaces,
                     sys_uptime=sys_uptime,
+                    device_id=device.pk,
+                    observed_at=observed_at,
+                )
+            )
+        if collect_hardware:
+            samples.extend(
+                await collect_hardware_metrics(
+                    client,
                     device_id=device.pk,
                     observed_at=observed_at,
                 )
@@ -302,6 +314,7 @@ class PollerService:
         *,
         interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
         traffic_interval_seconds: float = DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS,
+        hardware_interval_seconds: float = DEFAULT_HARDWARE_POLL_INTERVAL_SECONDS,
         max_concurrent_polls: int = DEFAULT_MAX_CONCURRENT_POLLS,
         device_loader: DeviceLoader = load_active_devices,
         device_poll: DevicePoll = poll_device,
@@ -311,17 +324,21 @@ class PollerService:
             raise ValueError("The poll interval must be greater than zero.")
         if traffic_interval_seconds <= 0:
             raise ValueError("The traffic poll interval must be greater than zero.")
+        if hardware_interval_seconds <= 0:
+            raise ValueError("The hardware poll interval must be greater than zero.")
         if not 1 <= max_concurrent_polls <= MAX_CONCURRENT_POLLS:
             raise ValueError(
                 f"Poll concurrency must be between 1 and {MAX_CONCURRENT_POLLS}."
             )
         self.interval_seconds = interval_seconds
         self.traffic_interval_seconds = traffic_interval_seconds
+        self.hardware_interval_seconds = hardware_interval_seconds
         self.max_concurrent_polls = max_concurrent_polls
         self._device_loader = device_loader
         self._device_poll = device_poll
         self._sample_writer = sample_writer
         self._next_traffic_poll = 0.0
+        self._next_hardware_poll = 0.0
         self._semaphore = asyncio.Semaphore(max_concurrent_polls)
 
     async def poll_once(self) -> PollCycleResult:
@@ -339,8 +356,14 @@ class PollerService:
         collect_traffic = cycle_started >= self._next_traffic_poll
         if collect_traffic:
             self._next_traffic_poll = cycle_started + self.traffic_interval_seconds
+        collect_hardware = cycle_started >= self._next_hardware_poll
+        if collect_hardware:
+            self._next_hardware_poll = cycle_started + self.hardware_interval_seconds
         results = await asyncio.gather(
-            *(self._poll_one(device, collect_traffic) for device in devices)
+            *(
+                self._poll_one(device, collect_traffic, collect_hardware)
+                for device in devices
+            )
         )
         succeeded = sum(results)
         result = PollCycleResult(
@@ -365,6 +388,7 @@ class PollerService:
             extra={
                 "interval_seconds": self.interval_seconds,
                 "traffic_interval_seconds": self.traffic_interval_seconds,
+                "hardware_interval_seconds": self.hardware_interval_seconds,
                 "max_concurrent_polls": self.max_concurrent_polls,
             },
         )
@@ -384,12 +408,18 @@ class PollerService:
                 continue
         LOGGER.info("Poller service stopped")
 
-    async def _poll_one(self, device: Device, collect_traffic: bool) -> bool:
+    async def _poll_one(
+        self,
+        device: Device,
+        collect_traffic: bool,
+        collect_hardware: bool,
+    ) -> bool:
         async with self._semaphore:
             try:
                 samples = await self._device_poll(
                     device,
                     collect_traffic=collect_traffic,
+                    collect_hardware=collect_hardware,
                 )
             except SNMPTimeoutError as error:
                 LOGGER.warning(

@@ -40,7 +40,8 @@ fault and tells the right person, with the affected clients, before they call.
 - OLTs from several vendors
 - One organisation: our own network
 - Polling: device and interface up/down every 30 s, traffic, errors and
-  discards every 60 s; optical levels every 5 min *(proposed)*
+  discards every 60 s, CPU/memory/temperature every 5 min; optical levels every
+  5 min *(proposed)*
 
 ## Core Features
 

@@ -134,6 +134,32 @@ def test_raw_sample_rejects_value_outside_declared_counter_width() -> None:
         )
 
 
+def test_signed_gauge_values_are_accepted_but_counters_remain_unsigned() -> None:
+    sample = RawMetricSample(
+        device_id=7,
+        metric="temperatureMilliCelsius.1",
+        value=-2500,
+        observed_at=BASE_TIME,
+    )
+    assert sample.value == -2500
+
+    with pytest.raises(ValueError, match="Counter value"):
+        RawMetricSample(
+            device_id=7,
+            metric="ifHCInOctets",
+            value=-1,
+            observed_at=BASE_TIME,
+            counter_bits=64,
+        )
+    with pytest.raises(ValueError, match="supported signed/unsigned range"):
+        RawMetricSample(
+            device_id=7,
+            metric="temperatureMilliCelsius.1",
+            value=-(1 << 63) - 1,
+            observed_at=BASE_TIME,
+        )
+
+
 def test_durable_redis_client_uses_mounted_password(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
