@@ -140,13 +140,18 @@ Scheduler → Poller → SNMP client → Device
 ### SNMP polling
 - The standalone `poller` Compose service runs `python manage.py run_poller`;
   it does not run inside Gunicorn or Celery.
-- It selects active devices at active sites and probes `sysUpTime.0` every
-  30 seconds by default. `POLL_INTERVAL_SECONDS` and `POLL_MAX_CONCURRENCY`
-  configure the cadence and bounded parallelism.
+- It selects active devices at active sites, probes `sysUpTime.0`, and walks
+  IF-MIB `ifOperStatus` every 30 seconds by default.
+  `POLL_INTERVAL_SECONDS` and `POLL_MAX_CONCURRENCY` configure the cadence and
+  bounded parallelism.
 - Poll cycles do not overlap or accumulate missed work. A device failure is
   logged without preventing other devices from being polled.
-- The service has a device-egress network for SNMP requests. It does not yet
-  persist status or metric samples; those collectors are separate tasks.
+- Successful probes publish `deviceUp=1`; SNMP timeouts publish `deviceUp=0`.
+  Known interfaces publish `ifOperStatus=1` when operationally up and `0` for
+  known non-up states. Unknown or absent interfaces are not reported as down.
+- The service has a device-egress network for SNMP requests and publishes
+  samples to the durable Redis metric stream for persistence by the metric
+  writer.
 
 ### Alert flow
 ```

@@ -39,7 +39,8 @@ fault and tells the right person, with the affected clients, before they call.
 - 500 to 1,000 devices
 - OLTs from several vendors
 - One organisation: our own network
-- Polling *(proposed)*: up/down every 30 s, traffic every 60 s, optical levels every 5 min
+- Polling: device and interface up/down every 30 s; traffic every 60 s and
+  optical levels every 5 min *(proposed)*
 
 ## Core Features
 

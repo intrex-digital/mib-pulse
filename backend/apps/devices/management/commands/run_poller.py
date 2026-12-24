@@ -12,6 +12,7 @@ from collectors.poller import (
     PollerService,
 )
 from django.core.management.base import BaseCommand, CommandError
+from workers.metrics_stream import RedisStreamWriter, create_durable_redis_client
 
 
 class Command(BaseCommand):
@@ -43,6 +44,7 @@ class Command(BaseCommand):
         asyncio.run(self._run(interval, concurrency))
 
     async def _run(self, interval: float, concurrency: int) -> None:
+        redis_client = create_durable_redis_client()
         loop = asyncio.get_running_loop()
         stop_event = asyncio.Event()
         restore_handlers: dict[signal.Signals, Any] = {}
@@ -61,12 +63,14 @@ class Command(BaseCommand):
             await PollerService(
                 interval_seconds=interval,
                 max_concurrent_polls=concurrency,
+                sample_writer=RedisStreamWriter(redis_client),
             ).run(stop_event)
         finally:
             for handled_signal in installed_handlers:
                 loop.remove_signal_handler(handled_signal)
             for handled_signal, previous_handler in restore_handlers.items():
                 signal.signal(handled_signal, previous_handler)
+            await redis_client.aclose()
 
     @staticmethod
     def _signal_callback(

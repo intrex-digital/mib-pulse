@@ -83,7 +83,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-019 Build the polling scheduler and poller service
 - [x] TASK-020 Add the Redis Streams writer with counter wrap and reset math
 - [x] TASK-021 Create metric hypertables, retention and compression
-- [ ] TASK-022 Collect device and interface up/down
+- [x] TASK-022 Collect device and interface up/down
 - [ ] TASK-023 Collect interface traffic, errors and discards
 - [ ] TASK-024 Collect CPU, memory and temperature
 - [ ] TASK-025 Build device and interface pages with history graphs
@@ -104,9 +104,7 @@ Discovery is a collector operation, not a synchronous web request.
 TASK-019 adds a standalone asyncio poller service. It loads active devices at
 active sites and probes `sysUpTime.0` on a configurable cadence (30 seconds by
 default), with bounded concurrency, non-overlapping cycles, per-device failure
-isolation, structured logs and graceful shutdown. This task establishes
-reachability polling only; status persistence and traffic/resource collection
-remain in TASK-022 through TASK-024.
+isolation, structured logs and graceful shutdown.
 
 TASK-020 adds a validated producer for the durable Redis stream
 `mibpulse:metrics:raw` and reusable 32-/64-bit counter delta math. A boundary
@@ -116,8 +114,13 @@ TASK-021 creates a Timescale hypertable for raw numeric samples and a batched
 Redis Streams consumer. Entries are acknowledged and removed only after the
 database transaction commits; deterministic IDs make re-delivery safe. Raw
 samples are compressed after 7 days and retained for 30 days; hourly and daily
-continuous aggregates are retained for 2 years. The poller does not yet collect
-status or traffic metrics; those collectors are TASK-022 through TASK-024.
+continuous aggregates are retained for 2 years.
+
+TASK-022 publishes `deviceUp` samples from successful or timed-out `sysUpTime.0`
+probes and `ifOperStatus` samples for known interfaces using IF-MIB. Status
+values are numeric (`1` up, `0` down); unknown or unobserved interfaces do not
+produce a down sample. The poller publishes status samples to the existing
+durable Redis stream for persistence by the metric writer.
 
 ## Phase 4: Alerts
 

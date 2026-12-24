@@ -6,11 +6,15 @@ import pytest
 from apps.accounts.models import Site
 from apps.devices.models import Device
 from collectors.poller import (
+    DEVICE_UP_METRIC,
+    IF_OPER_STATUS_OID,
+    INTERFACE_OPER_STATUS_METRIC,
     SYS_UPTIME_OID,
     PollerService,
     load_active_devices,
     poll_device,
 )
+from collectors.snmp_client import SNMPTimeoutError, SNMPValue
 
 
 def test_poll_cycle_isolates_failures_and_respects_concurrency() -> None:
@@ -46,13 +50,13 @@ def test_poll_cycle_isolates_failures_and_respects_concurrency() -> None:
     assert peak_active == 2
 
 
-def test_poll_cycle_surfaces_device_load_failure(caplog: pytest.LogCaptureFixture) -> None:
+def test_poll_cycle_surfaces_device_load_failure(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     async def load_devices() -> list[SimpleNamespace]:
         raise OSError("database unavailable")
 
-    result = asyncio.run(
-        PollerService(device_loader=load_devices).poll_once()
-    )
+    result = asyncio.run(PollerService(device_loader=load_devices).poll_once())
 
     assert result.load_failed
     assert "Unable to load devices for poll cycle" in caplog.text
@@ -137,6 +141,10 @@ def test_load_active_devices_excludes_inactive_devices_and_sites() -> None:
 
 def test_poll_device_checks_sys_uptime(monkeypatch: pytest.MonkeyPatch) -> None:
     requested_oids: list[str] = []
+    interfaces = [
+        SimpleNamespace(pk=101, if_index=2),
+        SimpleNamespace(pk=102, if_index=3),
+    ]
 
     class FakeSNMPClient:
         def __init__(self, _: object) -> None:
@@ -148,11 +156,101 @@ def test_poll_device_checks_sys_uptime(monkeypatch: pytest.MonkeyPatch) -> None:
         async def __aexit__(self, *_: object) -> None:
             return None
 
-        async def get(self, oid: str) -> None:
+        async def get(self, oid: str) -> SNMPValue:
             requested_oids.append(oid)
+            return SNMPValue(oid, "12345")
+
+        async def walk(self, oid: str, *, max_rows: int) -> list[SNMPValue]:
+            assert max_rows > 0
+            requested_oids.append(oid)
+            return [
+                SNMPValue(f"{oid}.2", "1"),
+                SNMPValue(f"{oid}.3", "2"),
+                SNMPValue(f"{oid}.4", "1"),
+                SNMPValue(f"{oid}.2.1", "2"),
+                SNMPValue(f"{oid}.3", "4"),
+            ]
 
     monkeypatch.setattr("collectors.poller.SNMPClient", FakeSNMPClient)
 
-    asyncio.run(poll_device(SimpleNamespace(pk=1)))
+    samples = asyncio.run(
+        poll_device(
+            SimpleNamespace(
+                pk=1,
+                interfaces=SimpleNamespace(all=lambda: interfaces),
+            )
+        )
+    )
 
-    assert requested_oids == [SYS_UPTIME_OID]
+    assert requested_oids == [SYS_UPTIME_OID, IF_OPER_STATUS_OID]
+    assert [(sample.metric, sample.value) for sample in samples] == [
+        (DEVICE_UP_METRIC, 1),
+        (INTERFACE_OPER_STATUS_METRIC, 1),
+        (INTERFACE_OPER_STATUS_METRIC, 0),
+    ]
+    assert [sample.interface_id for sample in samples[1:]] == [101, 102]
+
+
+def test_poll_timeout_publishes_device_down_status() -> None:
+    class FakeWriter:
+        def __init__(self) -> None:
+            self.samples = []
+
+        async def write(self, sample: object) -> str:
+            self.samples.append(sample)
+            return "1700000000000-0"
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return [SimpleNamespace(pk=7)]
+
+    async def poll(_: SimpleNamespace) -> None:
+        raise SNMPTimeoutError("timeout")
+
+    writer = FakeWriter()
+    result = asyncio.run(
+        PollerService(
+            device_loader=load_devices,
+            device_poll=poll,
+            sample_writer=writer,
+        ).poll_once()
+    )
+
+    assert result.failed == 1
+    assert len(writer.samples) == 1
+    assert writer.samples[0].device_id == 7
+    assert writer.samples[0].metric == DEVICE_UP_METRIC
+    assert writer.samples[0].value == 0
+
+
+def test_poll_cycle_publishes_collected_status_samples() -> None:
+    class FakeWriter:
+        def __init__(self) -> None:
+            self.samples = []
+
+        async def write(self, sample: object) -> str:
+            self.samples.append(sample)
+            return "1700000000000-0"
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return [SimpleNamespace(pk=7)]
+
+    async def poll(_: SimpleNamespace) -> list[object]:
+        return [
+            SimpleNamespace(metric=DEVICE_UP_METRIC, value=1),
+            SimpleNamespace(metric=INTERFACE_OPER_STATUS_METRIC, value=0),
+        ]
+
+    writer = FakeWriter()
+    result = asyncio.run(
+        PollerService(
+            device_loader=load_devices,
+            device_poll=poll,
+            sample_writer=writer,
+        ).poll_once()
+    )
+
+    assert result.succeeded == 1
+    assert [sample.metric for sample in writer.samples] == [
+        DEVICE_UP_METRIC,
+        INTERFACE_OPER_STATUS_METRIC,
+    ]

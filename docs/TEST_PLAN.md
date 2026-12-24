@@ -79,9 +79,12 @@ device-communication behavior remain pending.
 - [x] Raw Redis samples have a versioned schema and UTC timestamps
 - [x] 32-/64-bit boundary wraps produce deltas; reboot and reset samples do not
 - [x] Stream batches persist before acknowledgement and are idempotent on replay
+- [x] Device and known interface up/down status is collected; timed-out devices
+  report down without fabricating interface observations
 - [ ] Timescale hypertable, compression, retention and aggregate policies verified
   against the pinned PostgreSQL/TimescaleDB container
-- [ ] Up/down is polled every 30 s and traffic every 60 s
+- [x] Up/down is polled every 30 s
+- [ ] Traffic is polled every 60 s
 - [ ] Traffic matches the device's own counters closely
 - [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
 - [ ] A slow or dead device does not delay other devices

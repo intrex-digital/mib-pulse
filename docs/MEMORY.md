@@ -24,14 +24,14 @@ audited, capability-checked, site-scoped APIs and the React inventory screen.
 A read-only asynchronous SNMP client now supports v2c and v3 polling primitives
 with bounded requests. Discovery uses sysObjectID-matched JSON templates, a
 generic IF-MIB fallback, and atomic metadata/interface persistence.
-The standalone async poller probes active devices on a configurable schedule,
-with bounded concurrency, per-device failure isolation, and graceful shutdown.
-It currently performs reachability probes; status and traffic metric collection
-are later tasks. Raw samples have a validated Redis Streams producer and
-counter math. TASK-021 adds TimescaleDB storage and a batched Redis consumer
-that acknowledges stream entries only after database persistence. Raw samples
-are compressed after 7 days and retained for 30 days; hourly and daily rollups
-are retained for 2 years.
+The standalone async poller probes active devices and IF-MIB interface
+operational status every 30 seconds by default, with bounded concurrency,
+per-device failure isolation, and graceful shutdown. Device reachability and
+known interface up/down samples publish to Redis; interface values missing or
+reported as unknown are not treated as down. TASK-021 adds TimescaleDB storage
+and a batched Redis consumer that acknowledges stream entries only after
+database persistence. Raw samples are compressed after 7 days and retained for
+30 days; hourly and daily rollups are retained for 2 years.
 
 ## Completed
 
@@ -81,10 +81,12 @@ are retained for 2 years.
   wrap/reset delta calculation
 - TASK-021: TimescaleDB metric hypertable, raw retention/columnstore policies,
   hourly and daily continuous aggregates, and an idempotent Redis consumer
+- TASK-022: device reachability and IF-MIB interface up/down collection through
+  the poller and durable metrics stream
 
 ## Current Task
 
-TASK-022: collect device status and traffic metrics.
+TASK-023: collect interface traffic, errors and discards.
 
 ## Known Issues and Open Points
 
@@ -111,16 +113,13 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-022.
+1. Start TASK-023.
 
-All 282 backend tests pass. Ruff lint, changed-file formatting, Django checks,
-and fresh-database migration consistency pass. The repository-wide Ruff format
-check still flags untouched files `backend/collectors/poller.py` and
-`tests/unit/test_poller.py`. The Timescale migration and policies still need
-verification against the pinned TimescaleDB container; Docker is unavailable
-in the current environment. The full frontend lint command also reports
-pre-existing formatting issues in `frontend/src/main.tsx` and
-`frontend/src/test/setup.ts`.
+The 282-test backend suite passed after TASK-021. TASK-022's focused poller and
+stream tests (19 tests), Ruff lint/format, Django checks and fresh-database
+migration consistency also pass. Docker remains unavailable for live Timescale
+verification. The full frontend lint command reports pre-existing formatting
+issues in `frontend/src/main.tsx` and `frontend/src/test/setup.ts`.
 
 ## How to Update This File
 
