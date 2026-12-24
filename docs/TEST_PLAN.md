@@ -19,6 +19,11 @@ come from `PRD.md` and are still *(proposed)*.
 
 ## Login and Access
 
+- [x] The app shell has keyboard-accessible navigation, mobile menu and sidebar
+  collapse controls
+- [x] The theme switch follows system preference and persists a user choice
+- [x] Shared loading, empty, error, success and connection-lost states provide
+  accessible feedback and relevant retry or action controls
 - [x] A user can log in and log out
 - [x] Invalid credentials show an error without saying which part was wrong
 - [x] Repeated failed logins are limited

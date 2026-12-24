@@ -34,7 +34,7 @@ Exit: each role sees and does only what it is allowed to.
 - [x] TASK-009 Add the five roles, sites and server-side permission checks
 - [x] TASK-010 Add the audit log
 - [x] TASK-011 Add TOTP two-step login
-- [ ] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
+- [x] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
 - [ ] TASK-013 Build the login and user management screens
 - [ ] TASK-014 Test permissions for every role
 
@@ -53,6 +53,11 @@ TASK-011 provides optional TOTP enrollment for every role, a time-limited
 password-login challenge, one-time recovery codes, and encrypted authenticator
 secrets. Users who enable TOTP must complete a second factor at app and Django
 admin login.
+
+TASK-012 provides the responsive app header and collapsible navigation, a
+system-aware light/dark theme switch, and reusable loading, empty, error,
+success, and connection-lost states. Feature data and account controls remain
+unavailable until their respective tasks are implemented.
 
 ## Phase 3: Devices and polling
 

@@ -13,7 +13,8 @@ TypeScript, and Tailwind CSS v4 with the design palette; product features have
 started with secure session authentication and the initial role and site
 authorization layer, plus an append-only audit log for authentication and
 account/site administration. Users can opt into TOTP, with encrypted
-authenticator secrets and one-time recovery codes.
+authenticator secrets and one-time recovery codes. The frontend now has a
+responsive app shell, theme controls, and reusable feedback states.
 
 ## Completed
 
@@ -41,10 +42,12 @@ authenticator secrets and one-time recovery codes.
   read-only audit access
 - TASK-011: optional TOTP enrollment, second-factor challenges in the app and
   Django admin, encrypted secrets, one-time recovery codes, and rate limiting
+- TASK-012: responsive shell navigation, system-aware light/dark themes, and
+  accessible shared UI states
 
 ## Current Task
 
-TASK-012: build the app shell.
+TASK-013: build the login and user management screens.
 
 ## Known Issues and Open Points
 
@@ -72,11 +75,14 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-012.
+1. Start TASK-013.
 
-All 46 backend tests, Ruff, Django system checks, and fresh-database migration
-checks pass. Docker is unavailable in the development environment, so
-container builds and startup remain unverified.
+All 46 backend tests and 7 frontend tests pass. Django checks, fresh-database
+migrations, the frontend production build, and changed-file Biome checks pass.
+The full frontend lint command still reports formatting issues in the existing
+`frontend/src/main.tsx`, `frontend/src/test/setup.ts` and
+`frontend/vite.config.ts` files. Docker is
+unavailable, so container builds and startup remain unverified.
 
 ## How to Update This File
 
