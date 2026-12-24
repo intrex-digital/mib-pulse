@@ -26,11 +26,12 @@ with bounded requests. Discovery uses sysObjectID-matched JSON templates, a
 generic IF-MIB fallback, and atomic metadata/interface persistence.
 The standalone async poller probes active devices on a configurable schedule,
 with bounded concurrency, per-device failure isolation, and graceful shutdown.
-It does not persist health or metrics; those are subsequent task deliverables.
-Raw numeric samples now have a validated durable Redis Streams producer and
-counter math for 32-/64-bit wraps and device resets. No consumer is deployed
-yet, so the poller does not continuously publish samples; database consumption
-and stream retention are planned with TASK-021's metric schema.
+It currently performs reachability probes; status and traffic metric collection
+are later tasks. Raw samples have a validated Redis Streams producer and
+counter math. TASK-021 adds TimescaleDB storage and a batched Redis consumer
+that acknowledges stream entries only after database persistence. Raw samples
+are compressed after 7 days and retained for 30 days; hourly and daily rollups
+are retained for 2 years.
 
 ## Completed
 
@@ -78,10 +79,12 @@ and stream retention are planned with TASK-021's metric schema.
   SNMP reachability probes and per-device failure isolation
 - TASK-020: validated Redis raw-metric stream producer and tested counter
   wrap/reset delta calculation
+- TASK-021: TimescaleDB metric hypertable, raw retention/columnstore policies,
+  hourly and daily continuous aggregates, and an idempotent Redis consumer
 
 ## Current Task
 
-TASK-021: create metric hypertables, retention and compression.
+TASK-022: collect device status and traffic metrics.
 
 ## Known Issues and Open Points
 
@@ -89,8 +92,6 @@ Needed before or during the MVP:
 
 - Several decisions in `DECISIONS.md` are still Proposed.
 - Other items marked *(proposed)* in the documents are not confirmed.
-- How long to keep traffic and resource history (TASK-021).
-- Redis stream consumption/acknowledgement and retention policy with TASK-021.
 - Whether the server can be reached from the internet for Telegram (TASK-030, 031).
 - Who may see client details in Telegram groups.
 - Server size is not estimated.
@@ -110,13 +111,16 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-021.
+1. Start TASK-022.
 
-All 274 backend tests and 20 frontend tests pass. Ruff, Django checks, the
-frontend production build, and changed-file Biome checks pass. The full
-frontend lint command still reports pre-existing formatting issues in
-`frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,
-so container builds and startup remain unverified.
+All 282 backend tests pass. Ruff lint, changed-file formatting, Django checks,
+and fresh-database migration consistency pass. The repository-wide Ruff format
+check still flags untouched files `backend/collectors/poller.py` and
+`tests/unit/test_poller.py`. The Timescale migration and policies still need
+verification against the pinned TimescaleDB container; Docker is unavailable
+in the current environment. The full frontend lint command also reports
+pre-existing formatting issues in `frontend/src/main.tsx` and
+`frontend/src/test/setup.ts`.
 
 ## How to Update This File
 

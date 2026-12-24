@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.audit.apps.AuditConfig",
     "apps.devices.apps.DevicesConfig",
+    "apps.metrics.apps.MetricsConfig",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

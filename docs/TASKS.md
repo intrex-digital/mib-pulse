@@ -82,7 +82,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-018 Discover device type and interfaces using sysObjectID and device templates
 - [x] TASK-019 Build the polling scheduler and poller service
 - [x] TASK-020 Add the Redis Streams writer with counter wrap and reset math
-- [ ] TASK-021 Create metric hypertables, retention and compression (needs history periods)
+- [x] TASK-021 Create metric hypertables, retention and compression
 - [ ] TASK-022 Collect device and interface up/down
 - [ ] TASK-023 Collect interface traffic, errors and discards
 - [ ] TASK-024 Collect CPU, memory and temperature
@@ -110,10 +110,14 @@ remain in TASK-022 through TASK-024.
 
 TASK-020 adds a validated producer for the durable Redis stream
 `mibpulse:metrics:raw` and reusable 32-/64-bit counter delta math. A boundary
-wrap produces a delta; reboot/reset samples produce no delta. The producer
-does not trim the stream, and the database consumer and retention policy wait
-for TASK-021's metric schema. No collector continuously publishes to the stream
-until that consumer is available.
+wrap produces a delta; reboot/reset samples produce no delta.
+
+TASK-021 creates a Timescale hypertable for raw numeric samples and a batched
+Redis Streams consumer. Entries are acknowledged and removed only after the
+database transaction commits; deterministic IDs make re-delivery safe. Raw
+samples are compressed after 7 days and retained for 30 days; hourly and daily
+continuous aggregates are retained for 2 years. The poller does not yet collect
+status or traffic metrics; those collectors are TASK-022 through TASK-024.
 
 ## Phase 4: Alerts
 

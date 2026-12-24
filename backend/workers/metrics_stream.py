@@ -14,6 +14,7 @@ RAW_METRIC_STREAM = "mibpulse:metrics:raw"
 _METRIC_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_.:-]{0,127}$")
 _MAX_COUNTER_VALUE = (1 << 64) - 1
 _MAX_SYS_UPTIME = (1 << 32) - 1
+_MAX_DATABASE_ID = (1 << 63) - 1
 
 
 class StreamClient(Protocol):
@@ -38,13 +39,13 @@ class RawMetricSample:
         if (
             not isinstance(self.device_id, int)
             or isinstance(self.device_id, bool)
-            or self.device_id < 1
+            or not 1 <= self.device_id <= _MAX_DATABASE_ID
         ):
             raise ValueError("A positive device ID is required.")
         if self.interface_id is not None and (
             not isinstance(self.interface_id, int)
             or isinstance(self.interface_id, bool)
-            or self.interface_id < 1
+            or not 1 <= self.interface_id <= _MAX_DATABASE_ID
         ):
             raise ValueError("Interface IDs must be positive when provided.")
         if not isinstance(self.metric, str) or not _METRIC_PATTERN.fullmatch(
@@ -92,15 +93,13 @@ class RawMetricSample:
             ),
             "metric": self.metric,
             "value": str(self.value),
-            "observed_at": self.observed_at.isoformat(
-                timespec="microseconds"
-            ).replace("+00:00", "Z"),
+            "observed_at": self.observed_at.isoformat(timespec="microseconds").replace(
+                "+00:00", "Z"
+            ),
             "counter_bits": str(
                 self.counter_bits if self.counter_bits is not None else ""
             ),
-            "sys_uptime": str(
-                self.sys_uptime if self.sys_uptime is not None else ""
-            ),
+            "sys_uptime": str(self.sys_uptime if self.sys_uptime is not None else ""),
         }
 
 

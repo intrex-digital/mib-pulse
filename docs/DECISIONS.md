@@ -204,3 +204,12 @@ Encrypt authenticator secrets with the separately mounted
 **Reason:** Optional enrollment matches the user's policy choice while
 strengthening accounts that opt in. Recovery codes support account access when
 an authenticator is unavailable without storing reusable plaintext codes.
+
+## ADR-021: Metric retention and rollups
+**Status:** Accepted (2026-12-24)
+
+**Decision:** Retain full-resolution metric samples for 30 days and compress
+them after 7 days. Keep hourly and daily continuous aggregates for 2 years.
+
+**Reason:** Recent raw data supports troubleshooting while compact rollups keep
+longer-term trends available without retaining every sample.

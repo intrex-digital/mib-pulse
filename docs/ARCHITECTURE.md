@@ -27,6 +27,7 @@ Django 5.2 LTS + Django REST Framework.
 | Live updates (WebSocket / SSE) | Django Channels + Daphne |
 | Scheduled jobs (sync, backups, conflict scans) | Celery + django-celery-beat |
 | SNMP polling | Separate async Python service (`run_poller` management command) |
+| Metric sample persistence | Separate Django service (`run_metric_writer` command) |
 | Traps and informs | Async receiver on UDP 162 |
 | Correlation and alert dispatch | Redis Streams consumers |
 | Ping, traceroute and other diagnostics | Isolated diagnostic worker |
@@ -36,7 +37,8 @@ Django 5.2 LTS + Django REST Framework.
 - **PostgreSQL 17**: inventory, users, alerts, IPAM and audit log.
   IP data uses native `CIDR` / `INET` types with GiST indexes.
 - **TimescaleDB:** interface, resource and optical metrics, with compression and
-  continuous aggregates.
+  continuous aggregates. Raw samples are retained for 30 days and compressed
+  after 7 days; hourly and daily aggregates are retained for 2 years.
 - **PgBouncer:** transaction pooling for web and workers. Django disables
   server-side cursors in the PostgreSQL database configuration.
 - **Redis 8.12.2**, as two instances:
@@ -61,8 +63,9 @@ Django 5.2 LTS + Django REST Framework.
 ## Deployment
 Docker Compose on our own server, with pinned image versions and health checks.
 
-- The initial Compose stack includes PostgreSQL/TimescaleDB, PgBouncer, two
-  Redis instances, Django/Gunicorn, and an Nginx frontend proxy.
+- The Compose stack includes PostgreSQL/TimescaleDB, PgBouncer, two Redis
+  instances, Django/Gunicorn, the poller and metric-writer workers, and an
+  Nginx frontend proxy.
 - The backend image packages version-controlled discovery templates from
   `drivers/`; the root Docker ignore rules keep local secrets out of its context.
 - The local Nginx HTTP port binds to loopback only. TLS termination and
@@ -110,14 +113,16 @@ Scheduler → Poller → SNMP client → Device
   `mibpulse:metrics:raw` stream. Entries contain schema version, device and
   optional interface IDs, metric name, raw value, UTC observation time, and
   optional counter width and `sysUpTime`.
+- The `run_metric_writer` consumer group persists bounded batches to the
+  `metrics_sample` hypertable in a database transaction. It acknowledges and
+  deletes stream entries only after the transaction succeeds; deterministic
+  sample IDs make redelivery idempotent.
 - Counter deltas use the declared 32- or 64-bit modulus. A wrap is counted only
   when the previous value is at least 75% of the modulus and the new value is
   at most 25%; a decreasing `sysUpTime` or other decrease is a reset and emits
   no delta.
-- The producer does not trim entries. The database consumer, acknowledgements
-  and retention policy must be defined with the metric schema in TASK-021.
-  Until that consumer is deployed, collectors must not continuously publish
-  samples to the stream.
+- Raw samples are compressed after 7 days and deleted after 30 days.
+  Continuous hourly and daily summaries are retained for 2 years.
 
 ### Device discovery
 - Version-controlled JSON templates live in `drivers/device_templates/`.

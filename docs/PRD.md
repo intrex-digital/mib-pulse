@@ -68,6 +68,8 @@ The first release proves monitoring and alerting work reliably.
 - Live interface traffic and history graphs
 - Device and interface up/down
 - CPU, memory and temperature where the device reports them
+- Keep raw metrics 30 days, compress them after 7 days, and keep hourly and
+  daily summaries for 2 years
 - Telegram and email alerts with acknowledge
 - One dashboard
 
@@ -120,6 +122,5 @@ After later releases, a user should also be able to:
 - Which OLT brands, models and firmware versions, in order of priority?
 - How many ONUs, and are they counted in the 500 to 1,000 devices?
 - What is the target date for the first release?
-- How long should traffic and optical history be kept?
 - Who may see client details in Telegram groups?
 - Will the Looking Glass be open to the public?

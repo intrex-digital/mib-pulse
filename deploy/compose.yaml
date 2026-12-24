@@ -156,6 +156,36 @@ services:
       - backend
       - device-egress
 
+  metric-writer:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: ["python", "manage.py", "run_metric_writer"]
+    environment:
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: pgbouncer
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
+      METRIC_WRITER_BATCH_SIZE: ${METRIC_WRITER_BATCH_SIZE:-500}
+    secrets:
+      - django_secret_key
+      - db_app_password
+      - redis_durable_password
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis-durable:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - backend
+
   proxy:
     build:
       context: ..
