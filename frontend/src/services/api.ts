@@ -10,12 +10,54 @@ interface UserSummary {
 
 export interface SessionUser extends UserSummary {
   canManageUsers: boolean
+  canViewDevices: boolean
+  canManageDevices: boolean
 }
 
 export interface SiteOption {
   id: number
   name: string
   isActive: boolean
+}
+
+export interface DeviceRecord {
+  id: number
+  name: string
+  site: SiteOption
+  managementAddress: string
+  snmpVersion: 'v2c' | 'v3'
+  snmpPort: number
+  snmpUsername: string
+  snmpAuthProtocol: string
+  snmpPrivacyProtocol: string
+  description: string
+  isActive: boolean
+  hasSnmpCommunity: boolean
+  hasSnmpAuthKey: boolean
+  hasSnmpPrivacyKey: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DeviceManagementData {
+  devices: DeviceRecord[]
+  sites: SiteOption[]
+}
+
+export interface DeviceInput {
+  siteId: number
+  name: string
+  managementAddress: string
+  snmpVersion: 'v2c' | 'v3'
+  snmpPort: number
+  snmpUsername: string
+  snmpAuthProtocol: string
+  snmpPrivacyProtocol: string
+  description: string
+  isActive: boolean
+  snmpCommunity?: string
+  snmpAuthKey?: string
+  snmpPrivacyKey?: string
 }
 
 export interface ManagedUser extends UserSummary {
@@ -138,7 +180,9 @@ function parseSessionUser(payload: unknown): SessionUser {
     typeof user.lastName !== 'string' ||
     typeof user.role !== 'string' ||
     typeof user.roleLabel !== 'string' ||
-    typeof user.canManageUsers !== 'boolean'
+    typeof user.canManageUsers !== 'boolean' ||
+    typeof user.canViewDevices !== 'boolean' ||
+    typeof user.canManageDevices !== 'boolean'
   ) {
     throw new ApiError('The server returned invalid session user data.', 502)
   }
@@ -151,6 +195,8 @@ function parseSessionUser(payload: unknown): SessionUser {
     role: user.role,
     roleLabel: user.roleLabel,
     canManageUsers: user.canManageUsers,
+    canViewDevices: user.canViewDevices,
+    canManageDevices: user.canManageDevices,
   }
 }
 
@@ -195,6 +241,47 @@ function parseManagedUser(value: unknown): ManagedUser {
     isActive: user.isActive,
     lastLogin: user.lastLogin,
     dateJoined: user.dateJoined,
+  }
+}
+
+function parseDevice(value: unknown): DeviceRecord {
+  const device = requireRecord(value, 'device')
+  if (
+    typeof device.id !== 'number' ||
+    typeof device.name !== 'string' ||
+    typeof device.managementAddress !== 'string' ||
+    (device.snmpVersion !== 'v2c' && device.snmpVersion !== 'v3') ||
+    typeof device.snmpPort !== 'number' ||
+    typeof device.snmpUsername !== 'string' ||
+    typeof device.snmpAuthProtocol !== 'string' ||
+    typeof device.snmpPrivacyProtocol !== 'string' ||
+    typeof device.description !== 'string' ||
+    typeof device.isActive !== 'boolean' ||
+    typeof device.hasSnmpCommunity !== 'boolean' ||
+    typeof device.hasSnmpAuthKey !== 'boolean' ||
+    typeof device.hasSnmpPrivacyKey !== 'boolean' ||
+    typeof device.createdAt !== 'string' ||
+    typeof device.updatedAt !== 'string'
+  ) {
+    throw new ApiError('The server returned invalid device data.', 502)
+  }
+  return {
+    id: device.id,
+    name: device.name,
+    site: parseSite(device.site),
+    managementAddress: device.managementAddress,
+    snmpVersion: device.snmpVersion,
+    snmpPort: device.snmpPort,
+    snmpUsername: device.snmpUsername,
+    snmpAuthProtocol: device.snmpAuthProtocol,
+    snmpPrivacyProtocol: device.snmpPrivacyProtocol,
+    description: device.description,
+    isActive: device.isActive,
+    hasSnmpCommunity: device.hasSnmpCommunity,
+    hasSnmpAuthKey: device.hasSnmpAuthKey,
+    hasSnmpPrivacyKey: device.hasSnmpPrivacyKey,
+    createdAt: device.createdAt,
+    updatedAt: device.updatedAt,
   }
 }
 
@@ -281,4 +368,28 @@ export async function saveUser(input: UserInput, userId?: number): Promise<Manag
     body: JSON.stringify(input),
   })
   return parseManagedUser(response)
+}
+
+export async function getDeviceManagementData(): Promise<DeviceManagementData> {
+  const payload = requireRecord(await requestJson('/api/devices/'), 'device management')
+  if (!Array.isArray(payload.devices) || !Array.isArray(payload.sites)) {
+    throw new ApiError('The server returned invalid device management data.', 502)
+  }
+  return {
+    devices: payload.devices.map(parseDevice),
+    sites: payload.sites.map(parseSite),
+  }
+}
+
+export async function saveDevice(input: DeviceInput, deviceId?: number): Promise<DeviceRecord> {
+  const csrfToken = await getCsrfToken()
+  const response = await requestJson(deviceId ? `/api/devices/${deviceId}/` : '/api/devices/', {
+    method: deviceId ? 'PATCH' : 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken,
+    },
+    body: JSON.stringify(input),
+  })
+  return parseDevice(response)
 }

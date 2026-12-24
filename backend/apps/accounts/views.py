@@ -43,6 +43,8 @@ def session_view(request: HttpRequest) -> JsonResponse:
                 "role": user.role,
                 "roleLabel": user.get_role_display(),
                 "canManageUsers": has_capability(user, Capability.USER_MANAGE),
+                "canViewDevices": has_capability(user, Capability.DEVICE_VIEW),
+                "canManageDevices": has_capability(user, Capability.DEVICE_MANAGE),
             }
         }
     )

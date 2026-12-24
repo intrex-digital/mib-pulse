@@ -19,6 +19,8 @@ const user: SessionUser = {
   role: 'super_admin',
   roleLabel: 'Super Admin',
   canManageUsers: true,
+  canViewDevices: true,
+  canManageDevices: true,
 }
 
 beforeEach(() => {

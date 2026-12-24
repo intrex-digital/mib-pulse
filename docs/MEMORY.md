@@ -19,7 +19,8 @@ Super-Admin-only user management. The full role/capability matrix is exercised
 through DRF for active and inactive users, with site scope and management
 surfaces checked across all five roles. Device and interface inventory now
 references the existing Site table, with SNMP credentials encrypted using a
-separate mounted key.
+separate mounted key. Device list, create, and edit are now available through
+audited, capability-checked, site-scoped APIs and the React inventory screen.
 
 ## Completed
 
@@ -57,10 +58,12 @@ separate mounted key.
   site-scope checks
 - TASK-015: device and interface inventory models, site constraints, encrypted
   SNMP credential storage, and a separate mounted encryption key
+- TASK-016: site-scoped device list/create/edit APIs, encrypted credential
+  writes with secret-free responses, audit events, and the React inventory UI
 
 ## Current Task
 
-TASK-016: build device add, edit and list.
+TASK-017: build the SNMP client for v2c and v3, tested against simulated devices.
 
 ## Known Issues and Open Points
 
@@ -88,9 +91,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-016.
+1. Start TASK-017.
 
-All 227 backend tests and 14 frontend tests pass. Ruff, Django checks, the
+All 244 backend tests and 20 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full
 frontend lint command still reports pre-existing formatting issues in
 `frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,

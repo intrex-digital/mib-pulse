@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/FeedbackStat
 import { ThemeProvider } from '../components/ThemeProvider'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { LoginScreen } from '../features/auth/LoginScreen'
+import { DevicesScreen } from '../features/devices/DevicesScreen'
 import { UserManagementScreen } from '../features/users/UserManagementScreen'
 import { ApiError, getSessionUser, type SessionUser, signOut } from '../services/api'
 
@@ -69,19 +70,25 @@ const usersSection: Section = {
   Icon: UserRound,
 }
 
-function getActiveSection(canManageUsers: boolean): Section {
+function getAvailableSections(user: SessionUser): Section[] {
+  const availableSections = user.canViewDevices
+    ? sections
+    : sections.filter((section) => section.id !== 'devices')
+  return user.canManageUsers ? [...availableSections, usersSection] : availableSections
+}
+
+function getActiveSection(user: SessionUser): Section {
   const hash = window.location.hash.slice(1)
-  const availableSections = canManageUsers ? [...sections, usersSection] : sections
-  return availableSections.find((section) => section.id === hash) ?? dashboardSection
+  return getAvailableSections(user).find((section) => section.id === hash) ?? dashboardSection
 }
 
 function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () => void }) {
-  const [activeSection, setActiveSection] = useState(() => getActiveSection(user.canManageUsers))
+  const [activeSection, setActiveSection] = useState(() => getActiveSection(user))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
-  const availableSections = user.canManageUsers ? [...sections, usersSection] : sections
+  const availableSections = getAvailableSections(user)
   const displayName = `${user.firstName} ${user.lastName}`.trim() || user.username
   const avatarLabel = displayName.slice(0, 1).toLocaleUpperCase()
 
@@ -95,10 +102,10 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
   }
 
   useEffect(() => {
-    const updateSection = () => setActiveSection(getActiveSection(user.canManageUsers))
+    const updateSection = () => setActiveSection(getActiveSection(user))
     window.addEventListener('hashchange', updateSection)
     return () => window.removeEventListener('hashchange', updateSection)
-  }, [user.canManageUsers])
+  }, [user])
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -291,6 +298,10 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
                 description="Add monitored devices and connect polling to see network health, traffic, and alerts here."
                 title="No network data yet"
               />
+            </div>
+          ) : activeSection.id === 'devices' && user.canViewDevices ? (
+            <div className="dashboard-content">
+              <DevicesScreen canManageDevices={user.canManageDevices} />
             </div>
           ) : activeSection.id === 'users' && user.canManageUsers ? (
             <div className="dashboard-content">

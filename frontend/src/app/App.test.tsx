@@ -1,14 +1,24 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getSessionUser, getUserManagementData, saveUser, signOut } from '../services/api'
+import {
+  ApiError,
+  getDeviceManagementData,
+  getSessionUser,
+  getUserManagementData,
+  saveDevice,
+  saveUser,
+  signOut,
+} from '../services/api'
 import App from './App'
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   return {
     ...actual,
+    getDeviceManagementData: vi.fn(),
     getSessionUser: vi.fn(),
     getUserManagementData: vi.fn(),
+    saveDevice: vi.fn(),
     saveUser: vi.fn(),
     signOut: vi.fn(),
   }
@@ -23,17 +33,22 @@ const sessionUser = {
   role: 'super_admin',
   roleLabel: 'Super Admin',
   canManageUsers: true,
+  canViewDevices: true,
+  canManageDevices: true,
 }
 
 beforeEach(() => {
   window.localStorage.clear()
   window.location.hash = ''
+  vi.mocked(getDeviceManagementData).mockClear()
   vi.mocked(getSessionUser).mockResolvedValue(sessionUser)
+  vi.mocked(getDeviceManagementData).mockResolvedValue({ devices: [], sites: [] })
   vi.mocked(getUserManagementData).mockResolvedValue({
     users: [],
     roles: [{ value: 'read_only_viewer', label: 'Read-Only Viewer' }],
     sites: [],
   })
+  vi.mocked(saveDevice).mockReset()
   vi.mocked(saveUser).mockReset()
   vi.mocked(signOut).mockResolvedValue()
 })
@@ -106,6 +121,30 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Users' }))
 
     expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeInTheDocument()
+  })
+
+  it('opens the device inventory for users with device-view access', async () => {
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    fireEvent.click(screen.getByRole('link', { name: 'Devices' }))
+
+    expect(await screen.findByRole('heading', { name: 'No devices yet' })).toBeInTheDocument()
+    expect(getDeviceManagementData).toHaveBeenCalledOnce()
+  })
+
+  it('hides device navigation from users without device-view access', async () => {
+    vi.mocked(getSessionUser).mockResolvedValueOnce({
+      ...sessionUser,
+      role: 'read_only_viewer',
+      roleLabel: 'Read-Only Viewer',
+      canManageUsers: false,
+      canViewDevices: false,
+      canManageDevices: false,
+    })
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    expect(screen.queryByRole('link', { name: 'Devices' })).not.toBeInTheDocument()
   })
 
   it('creates a user from the user management form', async () => {

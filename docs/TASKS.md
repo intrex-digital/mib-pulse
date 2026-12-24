@@ -77,7 +77,7 @@ polling behavior is added yet.
 Exit: a test device appears with status and live traffic graphs.
 
 - [x] TASK-015 Create device, interface and site tables, with encrypted credentials
-- [ ] TASK-016 Build device add, edit and list
+- [x] TASK-016 Build device add, edit and list
 - [ ] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
 - [ ] TASK-018 Discover device type and interfaces using sysObjectID and device templates
 - [ ] TASK-019 Build the polling scheduler and poller service

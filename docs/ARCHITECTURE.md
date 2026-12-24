@@ -166,7 +166,11 @@ mibpulse/
 - Device passwords, community strings and keys are encrypted; the encryption key
   comes from a mounted secret, not the database or source code.
 - Secrets never appear in logs, errors or API responses.
-- Device changes need permission, confirmation and an audit entry.
+- Device inventory APIs require `device.view` or `device.manage`; list and
+  detail queries are restricted to assigned active sites (Super Admin can
+  access all sites). Mutations require CSRF, explicit confirmation, and an
+  audit entry. Responses report whether credentials are configured, never
+  their encrypted or plaintext values.
 - Never build a shell or CLI command by joining unchecked text.
 - Treat SNMP strings, syslog text and traps as untrusted input.
 
