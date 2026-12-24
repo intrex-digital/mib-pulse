@@ -1,0 +1,18 @@
+{
+  "id": "generic-if-mib",
+  "sysObjectIdPrefixes": [],
+  "fallback": true,
+  "vendor": "Unknown",
+  "model": "Unknown",
+  "deviceType": "unknown",
+  "interfaceOids": {
+    "index": "1.3.6.1.2.1.2.2.1.1",
+    "name": "1.3.6.1.2.1.31.1.1.1.1",
+    "description": "1.3.6.1.2.1.2.2.1.2",
+    "alias": "1.3.6.1.2.1.31.1.1.1.18",
+    "type": "1.3.6.1.2.1.2.2.1.3",
+    "speed": "1.3.6.1.2.1.2.2.1.5",
+    "highSpeed": "1.3.6.1.2.1.31.1.1.1.15",
+    "physicalAddress": "1.3.6.1.2.1.2.2.1.6"
+  }
+}

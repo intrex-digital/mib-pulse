@@ -81,8 +81,8 @@ services:
 
   backend:
     build:
-      context: ../backend
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: backend/Dockerfile
     environment:
       DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
       TOTP_ENCRYPTION_KEY_FILE: /run/secrets/totp_encryption_key

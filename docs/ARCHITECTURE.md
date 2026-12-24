@@ -63,6 +63,8 @@ Docker Compose on our own server, with pinned image versions and health checks.
 
 - The initial Compose stack includes PostgreSQL/TimescaleDB, PgBouncer, two
   Redis instances, Django/Gunicorn, and an Nginx frontend proxy.
+- The backend image packages version-controlled discovery templates from
+  `drivers/`; the root Docker ignore rules keep local secrets out of its context.
 - The local Nginx HTTP port binds to loopback only. TLS termination and
   production-managed secrets remain prerequisites before a public deployment.
 - Compose mounts local secret files for Django, PostgreSQL, PgBouncer and Redis;
@@ -103,6 +105,19 @@ Scheduler → Poller → SNMP client → Device
      Rules (thresholds, state changes) → Alert engine
 ```
 
+### Device discovery
+- Version-controlled JSON templates live in `drivers/device_templates/`.
+- Match `sysObjectID.0` by the longest numeric OID prefix; the generic template
+  provides standard IF-MIB columns for devices without a vendor-specific match.
+- Each template declares `id`, `sysObjectIdPrefixes`, `fallback`, `vendor`,
+  `model`, `deviceType` and `interfaceOids` (`index`, `name`, `description`,
+  `alias`, `type`, `speed`, `highSpeed`, `physicalAddress`). OIDs are numeric;
+  one prefix-free fallback template is required.
+- Discovery parses and validates the full response before atomically saving
+  device identity and upserting interfaces. Interfaces absent from a later
+  result are retained; discovery does not delete inventory.
+- Discovery runs in the collector layer, never in an API request.
+
 ### Alert flow
 ```
 State change or trap
@@ -139,7 +154,7 @@ mibpulse/
 │   ├── collectors/         poller, traps, flows
 │   ├── workers/            writers, correlation, diagnostics
 │   └── integrations/       telegram, email, sheets, radius
-├── drivers/                vendor YAML files and device templates
+├── drivers/                vendor drivers and JSON device templates
 ├── deploy/                 Compose files, proxy config
 ├── scripts/                mibpulse.sh
 └── tests/

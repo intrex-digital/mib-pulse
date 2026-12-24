@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import pytest
 from apps.accounts.models import Site
 from apps.devices.models import Device, SNMPVersion
+from collectors.device_discovery import DeviceDiscovery, discover_device
 from collectors.snmp_client import (
     SNMPClient,
     SNMPConfigurationError,
@@ -148,6 +149,32 @@ def test_v2c_get_and_walk_against_loopback_simulated_device(
 
     assert "PySNMP engine version" in description
     assert SYS_DESCR_OID in walked_oids
+
+
+@pytest.mark.django_db
+def test_discovery_uses_generic_template_with_loopback_simulated_device(
+    device_encryption_key: None,
+) -> None:
+    sock, port = _bound_loopback_socket()
+    device = _device(
+        address="127.0.0.1",
+        port=port,
+        version=SNMPVersion.V2C,
+        name="simulated-discovery",
+    )
+
+    async def exercise() -> DeviceDiscovery:
+        async with simulated_device(sock, SNMPVersion.V2C):
+            return await discover_device(device)
+
+    try:
+        result = asyncio.run(exercise())
+    finally:
+        sock.close()
+
+    assert result.sys_object_id
+    assert result.template_id == "generic-if-mib"
+    assert result.device_type == "unknown"
 
 
 @pytest.mark.django_db

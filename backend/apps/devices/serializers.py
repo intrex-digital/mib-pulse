@@ -21,6 +21,14 @@ class DeviceSerializer(serializers.ModelSerializer):
         source="snmp_privacy_protocol",
         read_only=True,
     )
+    sysObjectId = serializers.CharField(source="sys_object_id", read_only=True)
+    vendor = serializers.CharField(read_only=True)
+    model = serializers.CharField(read_only=True)
+    deviceType = serializers.CharField(source="device_type", read_only=True)
+    discoveryTemplate = serializers.CharField(
+        source="discovery_template",
+        read_only=True,
+    )
     isActive = serializers.BooleanField(source="is_active", read_only=True)
     hasSnmpCommunity = serializers.SerializerMethodField()
     hasSnmpAuthKey = serializers.SerializerMethodField()
@@ -40,6 +48,11 @@ class DeviceSerializer(serializers.ModelSerializer):
             "snmpUsername",
             "snmpAuthProtocol",
             "snmpPrivacyProtocol",
+            "sysObjectId",
+            "vendor",
+            "model",
+            "deviceType",
+            "discoveryTemplate",
             "description",
             "isActive",
             "hasSnmpCommunity",

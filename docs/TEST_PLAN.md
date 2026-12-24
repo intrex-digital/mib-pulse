@@ -67,7 +67,8 @@ device-communication behavior remain pending.
 - [x] Wrong v2c community strings and unresponsive targets return clear,
   sanitized errors
 - [ ] A duplicate device is refused
-- [ ] Device type and interfaces are discovered; unknown types still work
+- [x] Device type and interfaces are discovered from sysObjectID and template
+  OIDs; unknown types use the generic IF-MIB template
 - [ ] A new device shows traffic within 5 minutes
 - [ ] Saved credentials never appear in the UI, API, logs or errors
 

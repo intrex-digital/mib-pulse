@@ -42,6 +42,7 @@ DEFAULT_RETRIES = 1
 MAX_RETRIES = 3
 DEFAULT_WALK_ROWS = 1000
 MAX_WALK_ROWS = 10_000
+MAX_WALK_RESPONSE_BYTES = 4 * 1024 * 1024
 _OID_PATTERN = re.compile(r"^\.?(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*$")
 
 _AUTH_PROTOCOLS = {
@@ -165,6 +166,7 @@ class SNMPClient:
             )
 
         values: list[SNMPValue] = []
+        response_bytes = 0
         try:
             responses: AsyncIterator[tuple[object, object, object, tuple]] = walk_cmd(
                 self._get_engine(),
@@ -179,7 +181,16 @@ class SNMPClient:
             async for indication, status, _, var_binds in responses:
                 _raise_for_response(indication, status)
                 for name, value in var_binds:
-                    values.append(SNMPValue(name.prettyPrint(), value.prettyPrint()))
+                    oid_text = name.prettyPrint()
+                    value_text = value.prettyPrint()
+                    response_bytes += len(oid_text.encode("utf-8")) + len(
+                        value_text.encode("utf-8")
+                    )
+                    if response_bytes > MAX_WALK_RESPONSE_BYTES:
+                        raise SNMPWalkLimitError(
+                            "The SNMP walk exceeded its response-size limit."
+                        )
+                    values.append(SNMPValue(oid_text, value_text))
                     if len(values) > max_rows:
                         raise SNMPWalkLimitError(
                             "The SNMP walk exceeded its configured row limit."

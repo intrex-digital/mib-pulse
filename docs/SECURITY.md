@@ -85,6 +85,8 @@ task. Items marked *(proposed)* need your confirmation.
 - The SNMP client only issues GET and GETNEXT walk requests to saved device
   records. Requests have bounded timeouts, retries and walk sizes; error messages
   never include credential values.
+- Device discovery templates are bounded, validated JSON data containing numeric
+  OIDs and display labels; they are not executable code.
 - Verify SSH host keys. Telnet is off unless an administrator enables it per device.
 - Traps and flows are accepted only from known devices and are rate limited. They
   can be spoofed, so confirm a serious fault by polling.

@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 secrets/
+backend/.dockerignore
 **/__pycache__
 **/*.py[cod]
 **/.venv

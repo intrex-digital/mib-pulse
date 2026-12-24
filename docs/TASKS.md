@@ -79,7 +79,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-015 Create device, interface and site tables, with encrypted credentials
 - [x] TASK-016 Build device add, edit and list
 - [x] TASK-017 Build the SNMP client for v2c and v3, tested against simulated devices
-- [ ] TASK-018 Discover device type and interfaces using sysObjectID and device templates
+- [x] TASK-018 Discover device type and interfaces using sysObjectID and device templates
 - [ ] TASK-019 Build the polling scheduler and poller service
 - [ ] TASK-020 Add the Redis Streams writer with counter wrap and reset math
 - [ ] TASK-021 Create metric hypertables, retention and compression (needs history periods)
@@ -94,6 +94,12 @@ SNMPv2c and SNMPv3, including authPriv, numeric-OID GET and bounded walks,
 timeouts and retry limits. Tests use loopback-only simulated agents and verify
 that timeouts and rejected credentials do not expose secrets; no real device is
 contacted.
+
+TASK-018 matches `sysObjectID.0` against the longest prefix in version-controlled
+JSON templates, with a generic IF-MIB fallback for unknown devices. Discovery
+validates identity and interface data before atomically saving metadata and
+upserting interfaces; it does not delete interfaces absent from a response.
+Discovery is a collector operation, not a synchronous web request.
 
 ## Phase 4: Alerts
 
