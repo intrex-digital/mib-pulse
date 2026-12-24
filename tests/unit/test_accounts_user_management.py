@@ -57,43 +57,46 @@ def _csrf_token(client: Client) -> str:
     return response.json()["csrfToken"]
 
 
-def test_session_endpoint_returns_current_user_and_denies_anonymous_access() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_session_endpoint_returns_role_and_capability(role: UserRole) -> None:
     client = Client()
     anonymous_response = client.get(reverse("accounts:session"))
     assert anonymous_response.status_code == 401
 
-    user = _super_admin()
+    user = User.objects.create_user(
+        username=role.value,
+        password=ADMIN_PASSWORD,
+        role=role,
+    )
     client.force_login(user)
     response = client.get(reverse("accounts:session"))
 
     assert response.status_code == 200
-    assert response.json()["user"] == {
-        "id": user.pk,
-        "username": "super_admin",
-        "email": "",
-        "firstName": "",
-        "lastName": "",
-        "role": UserRole.SUPER_ADMIN,
-        "roleLabel": "Super Admin",
-        "canManageUsers": True,
-    }
+    session_user = response.json()["user"]
+    assert session_user["id"] == user.pk
+    assert session_user["role"] == role
+    assert session_user["roleLabel"] == role.label
+    assert session_user["canManageUsers"] is (role == UserRole.SUPER_ADMIN)
 
 
-def test_user_list_requires_user_management_and_omits_sensitive_fields() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_user_list_allows_only_super_admin_and_omits_sensitive_fields(
+    role: UserRole,
+) -> None:
     client = Client()
     assert client.get(reverse("accounts:users")).status_code == 403
 
-    regular_user = User.objects.create_user(
-        username="noc_lead",
+    user = User.objects.create_user(
+        username=role.value,
         password=ADMIN_PASSWORD,
-        role=UserRole.NOC_LEAD,
+        role=role,
     )
-    client.force_login(regular_user)
-    assert client.get(reverse("accounts:users")).status_code == 403
-
-    super_admin = _super_admin()
-    client.force_login(super_admin)
+    client.force_login(user)
     response = client.get(reverse("accounts:users"))
+
+    if role != UserRole.SUPER_ADMIN:
+        assert response.status_code == 403
+        return
 
     assert response.status_code == 200
     assert len(response.json()["roles"]) == len(UserRole.choices)

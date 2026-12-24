@@ -36,12 +36,15 @@ Exit: each role sees and does only what it is allowed to.
 - [x] TASK-011 Add TOTP two-step login
 - [x] TASK-012 Build the app shell: top bar, sidebar, themes and shared states
 - [x] TASK-013 Build the login and user management screens
-- [ ] TASK-014 Test permissions for every role
+- [x] TASK-014 Test permissions for every role
 
 TASK-009 implements the accepted role capability matrix and explicit site
 assignments. DRF permissions fail closed unless a view declares its required
 capability; site-scoped views must also scope querysets to assigned active sites.
-Full endpoint coverage remains in TASK-014 and the relevant feature tasks.
+TASK-014 tests each role/capability pair through DRF, including inactive users,
+and verifies role access to session/user-management APIs, admin, audit, and
+site-scoped queries. Feature-specific endpoint coverage remains with the tasks
+that implement those endpoints.
 
 TASK-010 records successful login/logout and user/site administration events.
 Audit events are immutable through the application and viewable only by Super

@@ -12,6 +12,7 @@ from apps.accounts.permissions import (
     restrict_queryset_to_user_sites,
 )
 from django.contrib import admin
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
@@ -26,6 +27,14 @@ class AlertActionProbe(APIView):
 
 
 class UnannotatedProbe(APIView):
+    def get(self, request: Request) -> Response:
+        return Response({"allowed": True})
+
+
+class CapabilityProbe(APIView):
+    permission_classes = (IsAuthenticated, HasCapability)
+    required_capability = Capability.DASHBOARD_VIEW
+
     def get(self, request: Request) -> Response:
         return Response({"allowed": True})
 
@@ -59,6 +68,25 @@ def test_inactive_and_anonymous_users_have_no_capabilities() -> None:
     )
 
 
+@pytest.mark.parametrize("role", list(UserRole))
+@pytest.mark.parametrize("capability", list(Capability))
+@pytest.mark.parametrize("is_active", [True, False])
+def test_drf_enforces_every_role_capability_and_active_status(
+    role: UserRole,
+    capability: Capability,
+    is_active: bool,
+) -> None:
+    request = APIRequestFactory().get("/api/permission-probe/")
+    force_authenticate(request, user=User(role=role, is_active=is_active))
+
+    response = CapabilityProbe.as_view(required_capability=capability)(request)
+    expected_status = (
+        200 if is_active and capability in ROLE_CAPABILITIES[role] else 403
+    )
+
+    assert response.status_code == expected_status
+
+
 @pytest.mark.django_db
 def test_drf_permission_checks_role_capability_and_site_scope() -> None:
     site = Site.objects.create(name="North")
@@ -82,6 +110,33 @@ def test_drf_permission_checks_role_capability_and_site_scope() -> None:
     assert not permission.has_permission(request, denied_view)
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", list(UserRole))
+def test_drf_object_site_permissions_cover_every_role(role: UserRole) -> None:
+    assigned_site = Site.objects.create(name="North")
+    other_site = Site.objects.create(name="South")
+    user = User.objects.create_user(
+        username=role.value,
+        email="",
+        password="a-strong-password",
+        role=role,
+    )
+    user.sites.add(assigned_site)
+    permission = HasCapability()
+    view = SimpleNamespace(required_capability=Capability.DEVICE_VIEW)
+    request = SimpleNamespace(user=user)
+    can_view_devices = Capability.DEVICE_VIEW in ROLE_CAPABILITIES[role]
+    has_global_site_access = role == UserRole.SUPER_ADMIN
+
+    assert permission.has_permission(request, view) is can_view_devices
+    assert permission.has_object_permission(request, view, assigned_site) is (
+        can_view_devices
+    )
+    assert permission.has_object_permission(request, view, other_site) is (
+        can_view_devices and has_global_site_access
+    )
+
+
 def test_drf_views_require_a_declared_capability_and_enforce_role() -> None:
     factory = APIRequestFactory()
     noc_user = User(role=UserRole.NOC_LEAD)
@@ -101,15 +156,18 @@ def test_drf_views_require_a_declared_capability_and_enforce_role() -> None:
 
 
 @pytest.mark.django_db
-def test_assigned_sites_limit_queries_and_inactive_sites_are_denied() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_assigned_sites_limit_queries_and_inactive_sites_are_denied(
+    role: UserRole,
+) -> None:
     assigned_site = Site.objects.create(name="North")
     other_site = Site.objects.create(name="South")
     inactive_site = Site.objects.create(name="Retired", is_active=False)
     user = User.objects.create_user(
-        username="fiber",
+        username=role.value,
         email="",
         password="a-strong-password",
-        role=UserRole.FIBER_TECH,
+        role=role,
     )
     user.sites.add(assigned_site, inactive_site)
 
@@ -119,41 +177,40 @@ def test_assigned_sites_limit_queries_and_inactive_sites_are_denied() -> None:
         site_lookup="pk",
     )
 
-    assert list(scoped_sites) == [assigned_site]
+    if role == UserRole.SUPER_ADMIN:
+        assert list(scoped_sites) == [assigned_site, inactive_site, other_site]
+    else:
+        assert list(scoped_sites) == [assigned_site]
     assert can_access_site(user, assigned_site)
-    assert not can_access_site(user, other_site)
-    assert not can_access_site(user, inactive_site)
+    assert can_access_site(user, other_site) is (role == UserRole.SUPER_ADMIN)
+    assert can_access_site(user, inactive_site) is (role == UserRole.SUPER_ADMIN)
 
 
 @pytest.mark.django_db
-def test_unassigned_user_has_no_site_access_but_super_admin_is_unrestricted() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_unassigned_site_access_for_every_role(role: UserRole) -> None:
     site = Site.objects.create(name="North")
     user = User.objects.create_user(
-        username="viewer",
+        username=role.value,
         email="",
         password="a-strong-password",
-        role=UserRole.READ_ONLY_VIEWER,
-    )
-    super_admin = User.objects.create_user(
-        username="admin",
-        email="",
-        password="a-strong-password",
-        role=UserRole.SUPER_ADMIN,
+        role=role,
     )
 
-    assert not can_access_site(user, site)
-    assert not accessible_sites(user).exists()
-    assert can_access_site(super_admin, site)
-    assert list(accessible_sites(super_admin)) == [site]
+    assert can_access_site(user, site) is (role == UserRole.SUPER_ADMIN)
+    assert list(accessible_sites(user)) == (
+        [site] if role == UserRole.SUPER_ADMIN else []
+    )
 
 
-def test_admin_user_and_site_management_are_restricted_to_super_admin() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_admin_user_and_site_management_are_restricted_to_super_admin(
+    role: UserRole,
+) -> None:
     user_admin = admin.site._registry[User]
     site_admin = admin.site._registry[Site]
-    noc_user = User(role=UserRole.NOC_LEAD)
-    super_admin = User(role=UserRole.SUPER_ADMIN)
+    user = User(role=role)
+    allowed = role == UserRole.SUPER_ADMIN
 
-    assert not user_admin.has_module_permission(SimpleNamespace(user=noc_user))
-    assert not site_admin.has_module_permission(SimpleNamespace(user=noc_user))
-    assert user_admin.has_module_permission(SimpleNamespace(user=super_admin))
-    assert site_admin.has_module_permission(SimpleNamespace(user=super_admin))
+    assert user_admin.has_module_permission(SimpleNamespace(user=user)) is allowed
+    assert site_admin.has_module_permission(SimpleNamespace(user=user)) is allowed

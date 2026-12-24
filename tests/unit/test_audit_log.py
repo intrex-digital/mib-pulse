@@ -167,15 +167,14 @@ def test_site_admin_changes_are_audited() -> None:
     }
 
 
-def test_audit_admin_is_super_admin_read_only() -> None:
+@pytest.mark.parametrize("role", list(UserRole))
+def test_audit_admin_is_super_admin_read_only(role: UserRole) -> None:
     audit_admin: AuditEventAdmin = admin.site._registry[AuditEvent]
-    viewer = User(role=UserRole.READ_ONLY_VIEWER)
-    super_admin = User(role=UserRole.SUPER_ADMIN)
+    request = SimpleNamespace(user=User(role=role))
+    allowed = role == UserRole.SUPER_ADMIN
 
-    assert not audit_admin.has_module_permission(SimpleNamespace(user=viewer))
-    request = SimpleNamespace(user=super_admin)
-    assert audit_admin.has_module_permission(request)
-    assert audit_admin.has_view_permission(request)
+    assert audit_admin.has_module_permission(request) is allowed
+    assert audit_admin.has_view_permission(request) is allowed
     assert not audit_admin.has_add_permission(request)
     assert not audit_admin.has_change_permission(request)
     assert not audit_admin.has_delete_permission(request)

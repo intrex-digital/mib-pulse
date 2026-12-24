@@ -15,7 +15,9 @@ authorization layer, plus an append-only audit log for authentication and
 account/site administration. Users can opt into TOTP, with encrypted
 authenticator secrets and one-time recovery codes. The frontend now has a
 responsive app shell, login and optional TOTP flow, account controls, and
-Super-Admin-only user management.
+Super-Admin-only user management. The full role/capability matrix is exercised
+through DRF for active and inactive users, with site scope and management
+surfaces checked across all five roles.
 
 ## Completed
 
@@ -48,10 +50,13 @@ Super-Admin-only user management.
 - TASK-013: login and session gate, account logout, capability-gated user
   management screens, and audited user/session APIs with CSRF and password
   validation
+- TASK-014: DRF permission matrix for every role and capability, including
+  inactive accounts, plus per-role session, user-management, admin, audit, and
+  site-scope checks
 
 ## Current Task
 
-TASK-014: test permissions for every role.
+TASK-015: create device, interface and site tables with encrypted credentials.
 
 ## Known Issues and Open Points
 
@@ -79,9 +84,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-014.
+1. Start TASK-015.
 
-All 51 backend tests and 14 frontend tests pass. Ruff, Django checks, the
+All 220 backend tests and 14 frontend tests pass. Ruff, Django checks, the
 frontend production build, and changed-file Biome checks pass. The full
 frontend lint command still reports pre-existing formatting issues in
 `frontend/src/main.tsx` and `frontend/src/test/setup.ts`. Docker is unavailable,

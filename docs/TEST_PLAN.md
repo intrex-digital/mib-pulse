@@ -43,15 +43,17 @@ come from `PRD.md` and are still *(proposed)*.
 - [x] TOTP enrollment is optional, encrypted at rest, and recovery codes are
   single-use
 - [x] Repeated TOTP failures are rate-limited
-- [ ] Each of the five roles can do only what it is allowed to, also through the API
+- [x] Every role/capability pair is enforced through DRF, including inactive
+  users; session and user-management APIs expose only role-appropriate access
 - [ ] A user limited to one site cannot see or change another site's devices
 - [ ] A suspended user's sessions and tokens stop working
 - [x] Successful login/logout and user, role, and site administration appear in
   the audit log
 - [ ] Device changes appear in the audit log once device management is implemented
 
-The checked authorization tests cover the TASK-009 policy layer. End-to-end
-checks for each feature endpoint remain pending until those endpoints are built.
+The TASK-014 matrix tests every role/capability combination through DRF and
+checks session, user-management, admin, audit, and site-scoping access. Feature
+endpoint tests remain pending until those endpoints are implemented.
 
 ## Devices and Discovery
 
