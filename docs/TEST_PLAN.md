@@ -6,6 +6,11 @@ come from `PRD.md` and are still *(proposed)*.
 ## How to Test
 
 - **Automated tests:** run on every change, using simulated SNMP devices.
+- **CI:** GitHub Actions runs Ruff, pytest, Biome, Vitest, Django checks, and the
+  frontend TypeScript/production build.
+- **Secret/log checks:** pytest verifies mounted-file precedence and JSON log
+  serialization/redaction.
+- **Local commands:** see `backend/README.md` and `frontend/README.md`.
 - **Lab tests:** real devices that are safe to unplug and reboot. Never test device
   changes on the production network.
 - **Load test:** 1,000 simulated devices, including some slow and dead ones.
@@ -14,9 +19,9 @@ come from `PRD.md` and are still *(proposed)*.
 
 ## Login and Access
 
-- [ ] A user can log in and log out
-- [ ] Invalid credentials show an error without saying which part was wrong
-- [ ] Repeated failed logins are limited
+- [x] A user can log in and log out
+- [x] Invalid credentials show an error without saying which part was wrong
+- [x] Repeated failed logins are limited
 - [ ] Logged-out users cannot reach any page or API, except the login
 - [ ] A wrong or reused TOTP code is refused
 - [ ] Each of the five roles can do only what it is allowed to, also through the API

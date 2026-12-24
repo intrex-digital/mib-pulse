@@ -21,9 +21,11 @@ task. Items marked *(proposed)* need your confirmation.
 - Every page, API and WebSocket requires login, except the login itself, approved
   embeds and status pages, and the Telegram webhook.
 - Passwords are stored with Django's salted hashing. Failed logins are limited.
+- Five failures for the same identifier and client within 15 minutes trigger a
+  15-minute lockout; attempt records store only a keyed hash and expire after a day.
 - TOTP is required for Super Admin and NOC Lead *(proposed)*.
 - Session cookies are `Secure`, `HttpOnly` and `SameSite`, with CSRF protection and
-  an idle timeout.
+  a 30-minute idle timeout.
 - API tokens are stored hashed, scoped, expiring and revocable.
 
 ## Authorization
@@ -37,6 +39,11 @@ task. Items marked *(proposed)* need your confirmation.
 ## Secrets
 
 - Never in frontend code, source control, images, logs, errors or API responses.
+- Compose reads the Django signing key and database/Redis credentials from
+  read-only file-backed secrets. Keep local secret files outside Git and Docker
+  build contexts; use a production secret manager for network-accessible
+  deployments. Direct environment values are supported only for local Django
+  development.
 - Device passwords, community strings and keys are encrypted in the database. The
   encryption key is a mounted secret and is backed up separately.
 - The UI can replace a saved secret but never read it back.
@@ -56,7 +63,8 @@ task. Items marked *(proposed)* need your confirmation.
 ## Database
 
 - Use the Django ORM or parameterised queries only.
-- Each service has its own account with only the rights it needs *(proposed)*.
+- Django connects through PgBouncer with a dedicated non-superuser database
+  account. PostgreSQL and Redis are internal-only in the initial Compose stack.
 - PostgreSQL and Redis need passwords and are not reachable from outside the server.
 - The audit log is append-only for the application.
 - Backups are encrypted, kept off the server and restore-tested.
@@ -71,7 +79,8 @@ task. Items marked *(proposed)* need your confirmation.
 
 ## APIs
 
-- TLS for all web traffic.
+- TLS for all network-accessible web traffic. The initial local Compose stack
+  uses loopback-only HTTP and must not be exposed publicly.
 - Validate every request body and parameter, and allow only expected fields.
 - Limit request size and rate, especially for login, tokens and webhooks.
 - Check the Telegram webhook secret.
@@ -94,7 +103,10 @@ Uploads include MIB files, driver and template files, map images and imports.
 
 - `DEBUG` is off in production.
 - Containers run as non-root with the fewest permissions that work.
-- Only the proxy and the trap and flow receivers accept outside connections.
+- In the initial Compose stack only the loopback-bound proxy publishes a port;
+  PostgreSQL, PgBouncer and Redis have no host ports.
+- Django emits JSON logs and redacts common sensitive fields in structured
+  context. Never include secret values in log messages.
 - Device configuration backups may contain passwords. Encrypt them and limit who
   can view them.
 

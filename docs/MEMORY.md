@@ -2,34 +2,54 @@
 
 The current state of MibPulse. Permanent decisions are in `DECISIONS.md`.
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## Current Status
 
-Planning documents are drafted. Coding has not started.
+Planning documents, the repository scaffold, Django and React foundations, and
+the local Docker Compose stack are in place. Mounted local secrets and
+structured JSON logging are configured. The frontend uses Vite, strict
+TypeScript, and Tailwind CSS v4 with the design palette; product features have
+started with the account model and secure session authentication.
 
 ## Completed
 
 - `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`
 - `RULES.md` and Cursor rule files
 - `TASKS.md`, `DECISIONS.md`, `TEST_PLAN.md`, `SECURITY.md`
+- TASK-001: repository folders, Cursor rules, `.gitignore`, and project README
+- TASK-002: Django project, pinned Django REST Framework dependencies, and secure
+  development settings
+- TASK-003: React/Vite frontend with strict TypeScript and pinned dependencies
+- TASK-004: Tailwind CSS v4 integration with light/dark design color tokens
+- TASK-005: local Compose stack with TimescaleDB/PostgreSQL, PgBouncer, two
+  Redis instances, Django/Gunicorn, and an Nginx proxy bound to loopback
+- TASK-006: Ruff/pytest backend tooling, Biome/Vitest frontend tooling, and
+  separate backend/frontend GitHub Actions jobs
+- TASK-007: file-backed Compose secrets, Django secret-file loading, and
+  structured JSON application logs with redaction of sensitive context fields
+- TASK-008: custom username/email user model, CSRF-protected session login and
+  logout, 30-minute idle sessions, and database-backed failed-login lockout
 
 ## Current Task
 
-TASK-001 (not started): initialize the Git repository with the folder structure and
-rule files.
+TASK-009 (not started): add the five roles, sites and server-side permission
+checks.
 
 ## Known Issues and Open Points
 
 Needed before or during the MVP:
 
-- 8 decisions in `DECISIONS.md` are still Proposed.
+- Several decisions in `DECISIONS.md` are still Proposed.
 - Other items marked *(proposed)* in the documents are not confirmed.
 - How long to keep traffic and resource history (TASK-021).
 - Whether the server can be reached from the internet for Telegram (TASK-030, 031).
 - Who may see client details in Telegram groups.
 - Server size is not estimated.
 - Target date for the first release.
+- The existing local SQLite database has migrations from Django's original
+  user model. Keep it untouched and set `SQLITE_DB_PATH` to a fresh database
+  before using the custom user model.
 
 Needed for OLT work (Phase 6):
 
@@ -42,8 +62,11 @@ Needed later:
 
 ## Next Step
 
-1. Confirm or change the Proposed decisions.
-2. Start TASK-001.
+1. Start TASK-009.
+
+All 16 backend tests, Ruff, Django system checks, and fresh-database migration
+checks pass. Docker is unavailable in the development environment, so
+container builds and startup remain unverified.
 
 ## How to Update This File
 

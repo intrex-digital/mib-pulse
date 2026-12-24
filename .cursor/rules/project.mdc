@@ -1,0 +1,17 @@
+---
+description: Project-wide MibPulse development rules
+alwaysApply: true
+---
+
+# MibPulse project rules
+
+- Read `docs/MEMORY.md` before starting work, then consult the relevant product,
+  architecture, design, decision, and security documents.
+- Treat `docs/` as the source of truth. Items marked proposed are not approved;
+  ask before making decisions where the docs are unclear or conflict.
+- Work on one task from `docs/TASKS.md` at a time and keep changes scoped to it.
+- Follow `docs/RULES.md`; preserve existing patterns and avoid unnecessary
+  dependencies.
+- Run the smallest relevant tests or checks and report anything not tested.
+- Never add credentials, real device configurations, or client data to source
+  control.

@@ -34,25 +34,30 @@ for connection pooling.
 
 **Reason:** One database system for both, with native IP address types for IPAM.
 
-## ADR-004: PostgreSQL 17 or 18, not 19
-**Status:** Proposed
-
-**Decision:** Do not use PostgreSQL 19 yet.
-
-**Reason:** No TimescaleDB release with PostgreSQL 19 support had been found on
-2026-12-23. Check again when setting up the database.
-
-## ADR-005: Redis or Valkey for cache, queues and streams
+## ADR-004: PostgreSQL 17 with TimescaleDB
 **Status:** Accepted (2026-12-23)
 
-**Decision:** Use it for the Django cache, Celery, Channels and Redis Streams.
+**Decision:** Use PostgreSQL 17 with the pinned TimescaleDB image.
 
-**Reason:** One well-known service covers all four.
+**Reason:** PostgreSQL 17 is supported by the selected TimescaleDB release.
+Revisit the major version when upgrading TimescaleDB.
+
+## ADR-005: Redis 8 for cache, queues and streams
+**Status:** Accepted (2026-12-23)
+
+**Decision:** Use Redis 8.12.2 for the Django cache, Celery, Channels and Redis
+Streams.
+
+**Reason:** The user selected Redis rather than Valkey. Redis 8 is
+tri-licensed (RSALv2, SSPLv1 or AGPLv3); review the applicable license before
+redistribution or commercial deployment.
 
 ## ADR-006: Two Redis instances
-**Status:** Proposed
+**Status:** Accepted (2026-12-23)
 
-**Decision:** Run the cache and Channels layer apart from Celery and Streams.
+**Decision:** Run cache/Channels separately from Celery and Streams. The cache
+instance is bounded, evicting and non-persistent; the durable instance uses AOF
+and `noeviction`.
 
 **Reason:** Cache eviction must never drop queued jobs or traps. Database numbers
 in one instance do not separate memory limits.
@@ -121,17 +126,43 @@ subscriber features come next.
 **Reason:** OLT features depend on reliable polling and alerting.
 
 ## ADR-014: Session cookies for the web app
-**Status:** Proposed
+**Status:** Accepted (2026-12-24)
 
-**Decision:** Use secure session cookies with CSRF protection in the UI. Scripts
-use revocable API tokens.
+**Decision:** Use Django session cookies with CSRF protection and a 30-minute
+idle timeout. Web login accepts a username or unique email address. Scripts use
+revocable API tokens.
 
 **Reason:** It uses Django's built-in protection and keeps login tokens out of
 browser storage.
 
 ## ADR-015: pytest and Vitest for testing
-**Status:** Proposed
+**Status:** Accepted (2026-12-23)
 
-**Decision:** pytest for the backend, Vitest for the UI.
+**Decision:** Use pytest with pytest-django for the backend and Vitest for the
+frontend. Ruff handles Python linting/formatting; Biome handles frontend
+linting/formatting.
 
-**Reason:** Both are widely used, and Vitest works directly with Vite.
+**Reason:** pytest-django integrates with Django's test client and database
+settings. Vitest integrates with Vite and supports the existing TypeScript
+version. Both toolchains run locally and in GitHub Actions.
+
+## ADR-016: Nginx local HTTP proxy for the initial Compose stack
+**Status:** Accepted (2026-12-23)
+
+**Decision:** Use Nginx to serve the frontend and route Django API/admin requests.
+Bind its HTTP port to loopback only for local development.
+
+**Reason:** The user selected Nginx and loopback-only HTTP. This stack is not
+production-ready; a public deployment requires TLS and production-managed
+secrets.
+
+## ADR-017: Mounted secrets and JSON application logs
+**Status:** Accepted (2026-12-23)
+
+**Decision:** Load Django and Compose service secrets from read-only mounted
+files, retaining direct environment values only as a local-development
+fallback. Emit Django logs as JSON using the Python standard library.
+
+**Reason:** File-backed secrets are not embedded in Compose environment values
+or images. Standard-library logging avoids another runtime dependency and gives
+CI and operators consistent structured events.

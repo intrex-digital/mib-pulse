@@ -14,19 +14,23 @@ Phases 6 to 9 are outlines: break them into smaller tasks when you reach them.
 
 Exit: the empty app starts with one command and CI passes.
 
-- [ ] TASK-001 Initialize the Git repository with the folder structure and rule files
-- [ ] TASK-002 Set up Django 5.2 and Django REST Framework
-- [ ] TASK-003 Set up React, Vite and TypeScript in strict mode
-- [ ] TASK-004 Configure Tailwind with the `DESIGN.md` colour tokens
-- [ ] TASK-005 Create the Docker Compose stack: PostgreSQL with TimescaleDB, PgBouncer, two Redis instances, proxy
-- [ ] TASK-006 Configure linting, pytest, Vitest and CI
-- [ ] TASK-007 Set up secrets from mounted files and structured logs
+- [x] TASK-001 Initialize the Git repository with the folder structure and rule files
+- [x] TASK-002 Set up Django 5.2 and Django REST Framework
+- [x] TASK-003 Set up React, Vite and TypeScript in strict mode
+- [x] TASK-004 Configure Tailwind with the `DESIGN.md` colour tokens
+- [x] TASK-005 Create the Docker Compose stack: PostgreSQL with TimescaleDB, PgBouncer, two Redis instances, proxy
+- [x] TASK-006 Configure linting, pytest, Vitest and CI
+- [x] TASK-007 Set up secrets from mounted files and structured logs
+
+Backend tests and Django checks pass; Compose YAML and file-backed secret
+wiring passed static validation. Docker is unavailable in the development
+environment, so image builds and container startup were not tested.
 
 ## Phase 2: Login and access
 
 Exit: each role sees and does only what it is allowed to.
 
-- [ ] TASK-008 Create the user model, login and logout with secure sessions
+- [x] TASK-008 Create the user model, login and logout with secure sessions
 - [ ] TASK-009 Add the five roles, sites and server-side permission checks
 - [ ] TASK-010 Add the audit log
 - [ ] TASK-011 Add TOTP two-step login

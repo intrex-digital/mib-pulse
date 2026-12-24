@@ -1,0 +1,17 @@
+asgiref==3.14.0
+colorama==0.4.6
+Django==5.2.20
+djangorestframework==3.18.3
+gunicorn==27.0.1
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
+Pygments==2.21.1
+pytest==9.2.0
+pytest-django==4.14.0
+ruff==0.17.8
+sqlparse==0.6.1
+typing_extensions==4.16.0
+tzdata==2026.6

@@ -33,13 +33,13 @@ Django 5.2 LTS + Django REST Framework.
 | NetFlow, IPFIX, sFlow, gNMI (later) | Python first, Go or Rust if load tests require it |
 
 ## Database
-- **PostgreSQL 17 or 18** *(proposed)*: inventory, users, alerts, IPAM and audit log.
+- **PostgreSQL 17**: inventory, users, alerts, IPAM and audit log.
   IP data uses native `CIDR` / `INET` types with GiST indexes.
 - **TimescaleDB:** interface, resource and optical metrics, with compression and
   continuous aggregates.
-- **PgBouncer:** transaction pooling for web and workers. Django sets
-  `DISABLE_SERVER_SIDE_CURSORS = True`.
-- **Redis or Valkey**, as two instances *(proposed)*:
+- **PgBouncer:** transaction pooling for web and workers. Django disables
+  server-side cursors in the PostgreSQL database configuration.
+- **Redis 8.12.2**, as two instances:
 
 | Instance | Holds | Policy |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Django 5.2 LTS + Django REST Framework.
 
 ## Authentication
 - Django users with roles and permissions, checked on the server for every request.
-- UI: secure session cookies with CSRF protection *(proposed)*.
+- UI: secure session cookies with CSRF protection and a 30-minute idle timeout.
 - Scripts and integrations: scoped, revocable API tokens.
 - MFA with TOTP. SSO (OIDC / SAML) in a later release.
 - Embeds: read-only, expiring tokens limited to one dashboard or map.
@@ -57,7 +57,12 @@ Django 5.2 LTS + Django REST Framework.
 ## Deployment
 Docker Compose on our own server, with pinned image versions and health checks.
 
-- Nginx or Caddy terminates TLS and routes HTTP and WebSocket traffic.
+- The initial Compose stack includes PostgreSQL/TimescaleDB, PgBouncer, two
+  Redis instances, Django/Gunicorn, and an Nginx frontend proxy.
+- The local Nginx HTTP port binds to loopback only. TLS termination and
+  production-managed secrets remain prerequisites before a public deployment.
+- Compose mounts local secret files for Django, PostgreSQL, PgBouncer and Redis;
+  Django application logs are structured JSON.
 - Trap and flow receivers use host networking *(proposed)*, so device source
   addresses are kept.
 - Only the diagnostic worker gets raw network permission.
