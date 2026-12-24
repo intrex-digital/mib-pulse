@@ -8,6 +8,7 @@ from typing import Any
 from collectors.poller import (
     DEFAULT_MAX_CONCURRENT_POLLS,
     DEFAULT_POLL_INTERVAL_SECONDS,
+    DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS,
     MAX_CONCURRENT_POLLS,
     PollerService,
 )
@@ -20,15 +21,22 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--interval-seconds", type=float)
+        parser.add_argument("--traffic-interval-seconds", type=float)
         parser.add_argument("--max-concurrent-polls", type=int)
 
     def handle(self, *args: Any, **options: Any) -> None:
         interval = options["interval_seconds"]
+        traffic_interval = options["traffic_interval_seconds"]
         concurrency = options["max_concurrent_polls"]
         if interval is None:
             interval = self._environment_float(
                 "POLL_INTERVAL_SECONDS",
                 DEFAULT_POLL_INTERVAL_SECONDS,
+            )
+        if traffic_interval is None:
+            traffic_interval = self._environment_float(
+                "POLL_TRAFFIC_INTERVAL_SECONDS",
+                DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS,
             )
         if concurrency is None:
             concurrency = self._environment_int(
@@ -37,13 +45,22 @@ class Command(BaseCommand):
             )
         if not math.isfinite(interval) or interval <= 0:
             raise CommandError("POLL_INTERVAL_SECONDS must be greater than zero.")
+        if not math.isfinite(traffic_interval) or traffic_interval <= 0:
+            raise CommandError(
+                "POLL_TRAFFIC_INTERVAL_SECONDS must be greater than zero."
+            )
         if not 1 <= concurrency <= MAX_CONCURRENT_POLLS:
             raise CommandError(
                 f"POLL_MAX_CONCURRENCY must be between 1 and {MAX_CONCURRENT_POLLS}."
             )
-        asyncio.run(self._run(interval, concurrency))
+        asyncio.run(self._run(interval, traffic_interval, concurrency))
 
-    async def _run(self, interval: float, concurrency: int) -> None:
+    async def _run(
+        self,
+        interval: float,
+        traffic_interval: float,
+        concurrency: int,
+    ) -> None:
         redis_client = create_durable_redis_client()
         loop = asyncio.get_running_loop()
         stop_event = asyncio.Event()
@@ -62,6 +79,7 @@ class Command(BaseCommand):
         try:
             await PollerService(
                 interval_seconds=interval,
+                traffic_interval_seconds=traffic_interval,
                 max_concurrent_polls=concurrency,
                 sample_writer=RedisStreamWriter(redis_client),
             ).run(stop_event)

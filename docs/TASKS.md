@@ -84,7 +84,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-020 Add the Redis Streams writer with counter wrap and reset math
 - [x] TASK-021 Create metric hypertables, retention and compression
 - [x] TASK-022 Collect device and interface up/down
-- [ ] TASK-023 Collect interface traffic, errors and discards
+- [x] TASK-023 Collect interface traffic, errors and discards
 - [ ] TASK-024 Collect CPU, memory and temperature
 - [ ] TASK-025 Build device and interface pages with history graphs
 - [ ] TASK-026 Receive SNMP traps
@@ -121,6 +121,12 @@ probes and `ifOperStatus` samples for known interfaces using IF-MIB. Status
 values are numeric (`1` up, `0` down); unknown or unobserved interfaces do not
 produce a down sample. The poller publishes status samples to the existing
 durable Redis stream for persistence by the metric writer.
+
+TASK-023 collects interface traffic octets, errors and discards every 60 seconds
+by default while status remains on the 30-second cadence. It prefers 64-bit
+`ifHCInOctets`/`ifHCOutOctets` and falls back per interface to 32-bit octets.
+All counters include the device `sysUpTime` so the metric writer can distinguish
+resets from valid 32-/64-bit wraps.
 
 ## Phase 4: Alerts
 

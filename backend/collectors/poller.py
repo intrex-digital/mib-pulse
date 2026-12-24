@@ -22,13 +22,40 @@ IF_OPER_STATUS_OID = "1.3.6.1.2.1.2.2.1.8"
 DEVICE_UP_METRIC = "deviceUp"
 INTERFACE_OPER_STATUS_METRIC = "ifOperStatus"
 DEFAULT_POLL_INTERVAL_SECONDS = 30.0
+DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS = 60.0
 DEFAULT_MAX_CONCURRENT_POLLS = 100
 MAX_CONCURRENT_POLLS = 1000
 MAX_INTERFACE_STATUS_ROWS = 5000
 _INTERFACE_INDEX_PATTERN = re.compile(r"^(?:0|[1-9][0-9]*)$")
+_HIGH_CAPACITY_COUNTERS = {
+    "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6",
+    "ifHCOutOctets": "1.3.6.1.2.1.31.1.1.1.10",
+}
+_OCTET_COUNTER_PAIRS = (
+    ("ifHCInOctets", "ifInOctets"),
+    ("ifHCOutOctets", "ifOutOctets"),
+)
+_COUNTER_COLUMNS = {
+    "ifInErrors": "1.3.6.1.2.1.2.2.1.14",
+    "ifOutErrors": "1.3.6.1.2.1.2.2.1.20",
+    "ifInDiscards": "1.3.6.1.2.1.2.2.1.13",
+    "ifOutDiscards": "1.3.6.1.2.1.2.2.1.19",
+}
+_LOW_CAPACITY_OCTET_COUNTERS = {
+    "ifInOctets": "1.3.6.1.2.1.2.2.1.10",
+    "ifOutOctets": "1.3.6.1.2.1.2.2.1.16",
+}
 
 DeviceLoader = Callable[[], Awaitable[Sequence[Device]]]
-DevicePoll = Callable[[Device], Awaitable[Sequence[RawMetricSample] | None]]
+
+
+class DevicePoll(Protocol):
+    async def __call__(
+        self,
+        device: Device,
+        *,
+        collect_traffic: bool,
+    ) -> Sequence[RawMetricSample] | None: ...
 
 
 class MetricSampleWriter(Protocol):
@@ -60,9 +87,14 @@ def _load_active_devices() -> list[Device]:
         close_old_connections()
 
 
-async def poll_device(device: Device) -> list[RawMetricSample]:
+async def poll_device(
+    device: Device,
+    *,
+    collect_traffic: bool = True,
+) -> list[RawMetricSample]:
     async with SNMPClient(device) as client:
-        await client.get(SYS_UPTIME_OID)
+        uptime_response = await client.get(SYS_UPTIME_OID)
+        sys_uptime = _parse_sys_uptime(uptime_response.value, device.pk)
         samples = [_device_status_sample(device, 1)]
         interfaces = {
             interface.if_index: interface for interface in device.interfaces.all()
@@ -80,7 +112,7 @@ async def poll_device(device: Device) -> list[RawMetricSample]:
                     "failure_type": type(error).__name__,
                 },
             )
-            return samples
+            statuses = []
 
         observed_at = datetime.now(timezone.utc)
         for status in statuses:
@@ -109,7 +141,157 @@ async def poll_device(device: Device) -> list[RawMetricSample]:
                     observed_at=observed_at,
                 )
             )
+        if collect_traffic:
+            samples.extend(
+                await _collect_interface_counters(
+                    client,
+                    interfaces,
+                    sys_uptime=sys_uptime,
+                    device_id=device.pk,
+                    observed_at=observed_at,
+                )
+            )
         return samples
+
+
+async def _collect_interface_counters(
+    client: SNMPClient,
+    interfaces: dict[int, Interface],
+    *,
+    sys_uptime: int | None,
+    device_id: int,
+    observed_at: datetime,
+) -> list[RawMetricSample]:
+    if not interfaces:
+        return []
+
+    counter_values: dict[str, dict[int, int]] = {}
+    for metric, oid in _HIGH_CAPACITY_COUNTERS.items():
+        counter_values[metric] = await _walk_counter_column(
+            client,
+            oid,
+            interfaces,
+            width=64,
+            device_id=device_id,
+        )
+
+    if any(
+        if_index not in counter_values[metric]
+        for if_index in interfaces
+        for metric in _HIGH_CAPACITY_COUNTERS
+    ):
+        for metric, oid in _LOW_CAPACITY_OCTET_COUNTERS.items():
+            counter_values[metric] = await _walk_counter_column(
+                client,
+                oid,
+                interfaces,
+                width=32,
+                device_id=device_id,
+            )
+
+    for metric, oid in _COUNTER_COLUMNS.items():
+        counter_values[metric] = await _walk_counter_column(
+            client,
+            oid,
+            interfaces,
+            width=32,
+            device_id=device_id,
+        )
+
+    samples = []
+    for if_index, interface in interfaces.items():
+        for high_metric, low_metric in _OCTET_COUNTER_PAIRS:
+            value = counter_values[high_metric].get(if_index)
+            metric, width = high_metric, 64
+            if value is None:
+                value = counter_values.get(low_metric, {}).get(if_index)
+                metric, width = low_metric, 32
+            if value is not None:
+                samples.append(
+                    RawMetricSample(
+                        device_id=device_id,
+                        interface_id=interface.pk,
+                        metric=metric,
+                        value=value,
+                        observed_at=observed_at,
+                        counter_bits=width,
+                        sys_uptime=sys_uptime,
+                    )
+                )
+        for metric in _COUNTER_COLUMNS:
+            value = counter_values[metric].get(if_index)
+            if value is None:
+                continue
+            samples.append(
+                RawMetricSample(
+                    device_id=device_id,
+                    interface_id=interface.pk,
+                    metric=metric,
+                    value=value,
+                    observed_at=observed_at,
+                    counter_bits=32,
+                    sys_uptime=sys_uptime,
+                )
+            )
+    return samples
+
+
+async def _walk_counter_column(
+    client: SNMPClient,
+    oid: str,
+    interfaces: dict[int, Interface],
+    *,
+    width: int,
+    device_id: int,
+) -> dict[int, int]:
+    try:
+        rows = await client.walk(oid, max_rows=MAX_INTERFACE_STATUS_ROWS)
+    except SNMPError as error:
+        LOGGER.warning(
+            "Interface counter poll failed",
+            extra={
+                "device_id": device_id,
+                "metric_oid": oid,
+                "failure_type": type(error).__name__,
+            },
+        )
+        return {}
+
+    values = {}
+    for row in rows:
+        interface = _interface_for_status(row.oid, interfaces, column_oid=oid)
+        if interface is None:
+            continue
+        try:
+            value = int(row.value)
+        except ValueError:
+            value = -1
+        if not 0 <= value < 1 << width:
+            LOGGER.warning(
+                "Interface counter returned an invalid value",
+                extra={
+                    "device_id": device_id,
+                    "interface_index": interface.if_index,
+                    "metric_oid": oid,
+                },
+            )
+            continue
+        values[interface.if_index] = value
+    return values
+
+
+def _parse_sys_uptime(value: str, device_id: int) -> int | None:
+    try:
+        uptime = int(value)
+    except ValueError:
+        uptime = -1
+    if 0 <= uptime <= (1 << 32) - 1:
+        return uptime
+    LOGGER.warning(
+        "Device returned an invalid sysUpTime value",
+        extra={"device_id": device_id},
+    )
+    return None
 
 
 class PollerService:
@@ -119,6 +301,7 @@ class PollerService:
         self,
         *,
         interval_seconds: float = DEFAULT_POLL_INTERVAL_SECONDS,
+        traffic_interval_seconds: float = DEFAULT_TRAFFIC_POLL_INTERVAL_SECONDS,
         max_concurrent_polls: int = DEFAULT_MAX_CONCURRENT_POLLS,
         device_loader: DeviceLoader = load_active_devices,
         device_poll: DevicePoll = poll_device,
@@ -126,15 +309,19 @@ class PollerService:
     ) -> None:
         if interval_seconds <= 0:
             raise ValueError("The poll interval must be greater than zero.")
+        if traffic_interval_seconds <= 0:
+            raise ValueError("The traffic poll interval must be greater than zero.")
         if not 1 <= max_concurrent_polls <= MAX_CONCURRENT_POLLS:
             raise ValueError(
                 f"Poll concurrency must be between 1 and {MAX_CONCURRENT_POLLS}."
             )
         self.interval_seconds = interval_seconds
+        self.traffic_interval_seconds = traffic_interval_seconds
         self.max_concurrent_polls = max_concurrent_polls
         self._device_loader = device_loader
         self._device_poll = device_poll
         self._sample_writer = sample_writer
+        self._next_traffic_poll = 0.0
         self._semaphore = asyncio.Semaphore(max_concurrent_polls)
 
     async def poll_once(self) -> PollCycleResult:
@@ -148,7 +335,13 @@ class PollerService:
             )
             return PollCycleResult(0, 0, 0, load_failed=True)
 
-        results = await asyncio.gather(*(self._poll_one(device) for device in devices))
+        cycle_started = time.monotonic()
+        collect_traffic = cycle_started >= self._next_traffic_poll
+        if collect_traffic:
+            self._next_traffic_poll = cycle_started + self.traffic_interval_seconds
+        results = await asyncio.gather(
+            *(self._poll_one(device, collect_traffic) for device in devices)
+        )
         succeeded = sum(results)
         result = PollCycleResult(
             device_count=len(devices),
@@ -171,6 +364,7 @@ class PollerService:
             "Poller service started",
             extra={
                 "interval_seconds": self.interval_seconds,
+                "traffic_interval_seconds": self.traffic_interval_seconds,
                 "max_concurrent_polls": self.max_concurrent_polls,
             },
         )
@@ -190,10 +384,13 @@ class PollerService:
                 continue
         LOGGER.info("Poller service stopped")
 
-    async def _poll_one(self, device: Device) -> bool:
+    async def _poll_one(self, device: Device, collect_traffic: bool) -> bool:
         async with self._semaphore:
             try:
-                samples = await self._device_poll(device)
+                samples = await self._device_poll(
+                    device,
+                    collect_traffic=collect_traffic,
+                )
             except SNMPTimeoutError as error:
                 LOGGER.warning(
                     "Device SNMP probe timed out",
@@ -253,8 +450,10 @@ def _device_status_sample(device: Device, value: int) -> RawMetricSample:
 def _interface_for_status(
     oid: str,
     interfaces: dict[int, Interface],
+    *,
+    column_oid: str = IF_OPER_STATUS_OID,
 ) -> Interface | None:
-    prefix = f"{IF_OPER_STATUS_OID}."
+    prefix = f"{column_oid}."
     if not oid.startswith(prefix):
         return None
     index = oid[len(prefix) :]

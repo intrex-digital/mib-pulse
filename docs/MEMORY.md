@@ -24,14 +24,15 @@ audited, capability-checked, site-scoped APIs and the React inventory screen.
 A read-only asynchronous SNMP client now supports v2c and v3 polling primitives
 with bounded requests. Discovery uses sysObjectID-matched JSON templates, a
 generic IF-MIB fallback, and atomic metadata/interface persistence.
-The standalone async poller probes active devices and IF-MIB interface
-operational status every 30 seconds by default, with bounded concurrency,
-per-device failure isolation, and graceful shutdown. Device reachability and
-known interface up/down samples publish to Redis; interface values missing or
-reported as unknown are not treated as down. TASK-021 adds TimescaleDB storage
-and a batched Redis consumer that acknowledges stream entries only after
-database persistence. Raw samples are compressed after 7 days and retained for
-30 days; hourly and daily rollups are retained for 2 years.
+The standalone async poller probes device reachability and IF-MIB interface
+operational status every 30 seconds by default, and traffic octets, errors and
+discards every 60 seconds. Traffic prefers 64-bit counters with per-interface
+32-bit octet fallback. Known status and counter samples publish to Redis;
+unknown or unobserved interfaces are not reported as down. TASK-021 adds
+TimescaleDB storage and a batched Redis consumer that acknowledges stream
+entries only after database persistence. Raw samples are compressed after
+7 days and retained for 30 days; hourly and daily rollups are retained for
+2 years.
 
 ## Completed
 
@@ -83,10 +84,12 @@ database persistence. Raw samples are compressed after 7 days and retained for
   hourly and daily continuous aggregates, and an idempotent Redis consumer
 - TASK-022: device reachability and IF-MIB interface up/down collection through
   the poller and durable metrics stream
+- TASK-023: interface traffic octets, errors and discards collected at a
+  configurable 60-second default cadence
 
 ## Current Task
 
-TASK-023: collect interface traffic, errors and discards.
+TASK-024: collect CPU, memory and temperature.
 
 ## Known Issues and Open Points
 
@@ -113,13 +116,13 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-023.
+1. Start TASK-024.
 
-The 282-test backend suite passed after TASK-021. TASK-022's focused poller and
-stream tests (19 tests), Ruff lint/format, Django checks and fresh-database
-migration consistency also pass. Docker remains unavailable for live Timescale
-verification. The full frontend lint command reports pre-existing formatting
-issues in `frontend/src/main.tsx` and `frontend/src/test/setup.ts`.
+All 286 backend tests pass. Ruff lint/format, Django checks and fresh-database
+migration consistency also pass. Docker remains unavailable for live
+Redis/Timescale verification. The full frontend lint command reports
+pre-existing formatting issues in `frontend/src/main.tsx` and
+`frontend/src/test/setup.ts`.
 
 ## How to Update This File
 

@@ -81,10 +81,12 @@ device-communication behavior remain pending.
 - [x] Stream batches persist before acknowledgement and are idempotent on replay
 - [x] Device and known interface up/down status is collected; timed-out devices
   report down without fabricating interface observations
+- [x] Interface octet counters prefer 64-bit data, fall back to 32-bit, and
+  error/discard counters include uptime for reset-aware deltas
 - [ ] Timescale hypertable, compression, retention and aggregate policies verified
   against the pinned PostgreSQL/TimescaleDB container
 - [x] Up/down is polled every 30 s
-- [ ] Traffic is polled every 60 s
+- [x] Traffic, errors and discards are polled every 60 s
 - [ ] Traffic matches the device's own counters closely
 - [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
 - [ ] A slow or dead device does not delay other devices
