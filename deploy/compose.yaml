@@ -158,6 +158,43 @@ services:
       - backend
       - device-egress
 
+  trap-receiver:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: ["python", "manage.py", "run_trap_receiver"]
+    environment:
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE: /run/secrets/device_credential_encryption_key
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: pgbouncer
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
+      TRAP_LISTEN_ADDRESS: 0.0.0.0
+      TRAP_LISTEN_PORT: "1162"
+      TRAP_DEVICE_REFRESH_SECONDS: ${TRAP_DEVICE_REFRESH_SECONDS:-30}
+    ports:
+      - "${TRAP_BIND_ADDRESS:-0.0.0.0}:${TRAP_HOST_PORT:-162}:1162/udp"
+    secrets:
+      - django_secret_key
+      - device_credential_encryption_key
+      - db_app_password
+      - redis_durable_password
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis-durable:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - backend
+      - device-egress
+
   metric-writer:
     build:
       context: ..

@@ -28,7 +28,7 @@ Django 5.2 LTS + Django REST Framework.
 | Scheduled jobs (sync, backups, conflict scans) | Celery + django-celery-beat |
 | SNMP polling | Separate async Python service (`run_poller` management command) |
 | Metric sample persistence | Separate Django service (`run_metric_writer` command) |
-| Traps and informs | Async receiver on UDP 162 |
+| Traps and informs | Async receiver on host UDP 162 (container UDP 1162) |
 | Correlation and alert dispatch | Redis Streams consumers |
 | Ping, traceroute and other diagnostics | Isolated diagnostic worker |
 | NetFlow, IPFIX, sFlow, gNMI (later) | Python first, Go or Rust if load tests require it |
@@ -107,6 +107,20 @@ Scheduler → Poller → SNMP client → Device
                        ↓
      Rules (thresholds, state changes) → Alert engine
 ```
+
+### Trap and inform flow
+- The standalone `trap-receiver` service listens on UDP 1162; Compose publishes
+  host UDP 162 and preserves the device source address.
+- It refreshes active-device credentials every 30 seconds by default. SNMPv1/v2c
+  communities and SNMPv3 users are matched to the source address; v3 trap engine
+  IDs are obtained from the device using its saved SNMP credentials.
+- Authenticated notifications are rate-limited per device, validated for
+  bounded OIDs, varbinds and payload size, and queued in a bounded in-memory
+  queue before append to the durable `mibpulse:traps:raw` stream. Redis failure
+  stops the service so Compose can restart it; shutdown drains pending writes
+  with a five-second bound and logs any remainder.
+- Bind `TRAP_BIND_ADDRESS` to a management-facing address and restrict UDP 162
+  with the host firewall. Raw trap values remain untrusted data for consumers.
 
 ### Raw metrics stream
 - Producers append validated numeric samples to the durable

@@ -100,8 +100,10 @@ device-communication behavior remain pending.
 - [ ] Missing data shows as a gap and Unknown, never as zero or Up
 - [x] Device and interface pages show accessible history charts, range
   selection, and honest loading, error, and no-history states
-- [ ] Traps and informs are received and linked to the right device
-- [ ] A malformed trap or hostile device name causes no error or script execution
+- [x] SNMPv2c traps and authenticated SNMPv3 traps/informs are received and
+  linked to the right device in loopback simulation
+- [x] Malformed traps are rejected; hostile varbind text remains bounded plain
+  data in the versioned stream payload
 
 ## Alerts
 

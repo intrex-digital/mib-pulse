@@ -87,7 +87,7 @@ Exit: a test device appears with status and live traffic graphs.
 - [x] TASK-023 Collect interface traffic, errors and discards
 - [x] TASK-024 Collect CPU, memory and temperature
 - [x] TASK-025 Build device and interface pages with history graphs
-- [ ] TASK-026 Receive SNMP traps
+- [x] TASK-026 Receive SNMP traps
 
 TASK-017 adds a read-only asynchronous SNMP client for saved devices. It supports
 SNMPv2c and SNMPv3, including authPriv, numeric-OID GET and bounded walks,
@@ -139,6 +139,15 @@ TASK-025 adds site-scoped device overview and bounded history APIs, plus
 device/interface detail pages. History supports 1-hour, 6-hour, and 24-hour
 ranges; traffic uses persisted counter deltas to graph Mbps, while errors and
 discards graph per-second rates. Missing samples remain gaps, not zeroes.
+
+TASK-026 adds a separate asyncio UDP receiver for SNMPv1/v2c traps and
+authenticated SNMPv3 traps/informs. It refreshes saved device credentials,
+checks authenticated principal and source address, bounds notification size,
+rate and pending queue, then appends accepted notifications to the durable
+`mibpulse:traps:raw` Redis stream. SNMPv3 trap authentication uses each device's
+engine ID read through its saved SNMP credentials; informs use the receiver's
+engine ID. Compose maps host UDP 162 to the non-root service's UDP 1162 listener;
+restrict the published host port to management networks.
 
 ## Phase 4: Alerts
 

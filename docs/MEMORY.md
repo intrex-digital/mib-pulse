@@ -93,10 +93,12 @@ deltas.
   temperatures collected every 300 seconds
 - TASK-025: site-scoped device/interface pages and bounded history APIs with
   SVG charts for status, traffic, errors, discards and available hardware data
+- TASK-026: standalone authenticated SNMP notification receiver with source
+  validation, per-device rate limits, bounded queue and durable Redis stream
 
 ## Current Task
 
-TASK-026: receive SNMP traps.
+TASK-027: create alert rules, alert states and history.
 
 ## Known Issues and Open Points
 
@@ -123,9 +125,9 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-026.
+1. Start TASK-027.
 
-All 302 backend tests pass. Ruff lint/format, Django checks and fresh-database
+All 312 backend tests pass. Ruff lint/format, Django checks and fresh-database
 migration consistency also pass. Docker remains unavailable for live
 Redis/Timescale verification. The full frontend lint command reports
 pre-existing formatting issues in `frontend/src/main.tsx` and

@@ -90,6 +90,10 @@ task. Items marked *(proposed)* need your confirmation.
 - Verify SSH host keys. Telnet is off unless an administrator enables it per device.
 - Traps and flows are accepted only from known devices and are rate limited. They
   can be spoofed, so confirm a serious fault by polling.
+- The trap receiver matches authenticated communities/users to registered
+  device addresses, bounds notification payloads and queue depth, and appends to
+  a durable Redis stream. SNMPv3 trap engine IDs are read using saved device
+  credentials. Restrict the published UDP 162 port to management networks.
 - Port scans and probes run only against authorised address ranges.
 
 ## Database

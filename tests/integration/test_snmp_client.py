@@ -13,6 +13,7 @@ from collectors.snmp_client import (
     SNMPTimeoutError,
     SNMPWalkLimitError,
 )
+from collectors.trap_receiver import _load_device_engine_id
 from cryptography.fernet import Fernet
 from pysnmp.carrier.asyncio.dgram import udp
 from pysnmp.entity import config
@@ -73,7 +74,7 @@ async def simulated_device(
             3,
             "sim-poller",
             "authPriv",
-            readSubTree=(1, 3, 6, 1, 2, 1),
+            readSubTree=(1, 3, 6, 1),
         )
 
     snmp_context = context.SnmpContext(engine)
@@ -203,6 +204,30 @@ def test_v3_auth_priv_get_against_loopback_simulated_device(
 
     assert "PySNMP engine version" in description
     assert SYS_DESCR_OID in walked_oids
+
+
+@pytest.mark.django_db
+def test_trap_receiver_reads_v3_device_engine_id(
+    device_encryption_key: None,
+) -> None:
+    sock, port = _bound_loopback_socket()
+    device = _device(
+        address="127.0.0.1",
+        port=port,
+        version=SNMPVersion.V3,
+        name="trap-v3-engine-id",
+    )
+
+    async def read_engine_id() -> bytes:
+        async with simulated_device(sock, SNMPVersion.V3):
+            return await _load_device_engine_id(device)
+
+    try:
+        engine_id = asyncio.run(read_engine_id())
+    finally:
+        sock.close()
+
+    assert engine_id == bytes.fromhex("800013700101020304050607")
 
 
 @pytest.mark.django_db
