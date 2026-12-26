@@ -63,10 +63,10 @@ device-communication behavior remain pending.
 - [x] SNMPv2c and SNMPv3 authPriv GETs and bounded walks work against simulated
   loopback devices; unresponsive devices and rejected v2c credentials produce
   sanitized timeout errors
-- [ ] A v2c device and a v3 (authPriv) device can be added
+- [x] A v2c device and a v3 (authPriv) device can be added
 - [x] Wrong v2c community strings and unresponsive targets return clear,
   sanitized errors
-- [ ] A duplicate device is refused
+- [x] A duplicate device is refused
 - [x] Device type and interfaces are discovered from sysObjectID and template
   OIDs; unknown types use the generic IF-MIB template
 - [x] Device detail shows discovered interfaces, and interface pages show
@@ -95,9 +95,9 @@ device-communication behavior remain pending.
   operational Celsius sensors are normalized with their reported scale and
   precision; absent optional MIBs do not create zero-valued samples
 - [ ] Traffic matches the device's own counters closely
-- [ ] Persisted traffic graphs have no false spike after a wrap or device reboot
-- [ ] A slow or dead device does not delay other devices
-- [ ] Missing data shows as a gap and Unknown, never as zero or Up
+- [x] Persisted traffic graphs have no false spike after a wrap or device reboot
+- [x] A slow or dead device does not delay other devices
+- [x] Missing data shows as a gap and Unknown, never as zero or Up
 - [x] Device and interface pages show accessible history charts, range
   selection, and honest loading, error, and no-history states
 - [x] SNMPv2c traps and authenticated SNMPv3 traps/informs are received and
@@ -107,13 +107,21 @@ device-communication behavior remain pending.
 
 ## Alerts
 
-- [ ] A device or link going down raises an alert within 2 minutes
-- [ ] Recovery resolves the alert and sends a message
-- [ ] A flapping link does not send repeated alerts
-- [ ] Email and Telegram alerts arrive with the right device and fault
+- [x] Alert rules validate threshold conditions, enforce site scope and access
+  capabilities, and record management changes in the audit log
+- [x] Active alert deduplication and open/acknowledged/resolved transitions are
+  recorded in immutable, site-scoped history
+- [x] A device or link going down raises an alert within 2 minutes
+- [x] Threshold conditions honor configured duration, restart after a long
+  sample gap or counter reset, and resolve when the condition clears
+- [x] Recovery resolves the alert and queues a recovery email
+- [x] A flapping link does not send repeated alerts
+- [x] Email dispatch includes the right device and fault details
+- [ ] Telegram alerts arrive with the right device and fault
 - [ ] Acknowledge works from the web app and Telegram, and updates the message
 - [ ] An unlinked or unauthorised Telegram user cannot acknowledge
-- [ ] If Telegram or email is unavailable, delivery is retried and the failure shown
+- [x] If email is unavailable, delivery is retried and the failure is shown
+- [ ] If Telegram is unavailable, delivery is retried and the failure is shown
 
 ## Dashboard
 

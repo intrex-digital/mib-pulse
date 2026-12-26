@@ -206,6 +206,51 @@ def test_device_create_and_edit_encrypt_credentials_and_audit_changes(
     ).exists()
 
 
+def test_v3_device_create_encrypts_all_credentials_and_returns_no_secrets(
+    device_encryption_key: str,
+) -> None:
+    site = Site.objects.create(name="North")
+    client = _client_for_role(UserRole.SUPER_ADMIN, "v3-admin")
+    csrf_token = _csrf_token(client)
+    auth_secret = "v3-auth-secret-not-for-api"
+    privacy_secret = "v3-privacy-secret-not-for-api"
+    payload = {
+        "siteId": site.pk,
+        "name": "SNMPv3 router",
+        "managementAddress": "192.0.2.31",
+        "snmpVersion": "v3",
+        "snmpPort": 161,
+        "snmpUsername": "monitor-user",
+        "snmpAuthProtocol": "sha256",
+        "snmpAuthKey": auth_secret,
+        "snmpPrivacyProtocol": "aes128",
+        "snmpPrivacyKey": privacy_secret,
+    }
+
+    response = client.post(
+        reverse("devices:device-list"),
+        data=json.dumps(payload),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+
+    assert response.status_code == 201
+    result = response.json()
+    assert result["snmpVersion"] == "v3"
+    assert result["hasSnmpAuthKey"] is True
+    assert result["hasSnmpPrivacyKey"] is True
+    assert "snmpAuthKey" not in result
+    assert "snmpPrivacyKey" not in result
+    assert auth_secret not in json.dumps(result)
+    assert privacy_secret not in json.dumps(result)
+
+    device = Device.objects.get(pk=result["id"])
+    assert device.snmp_auth_key == auth_secret
+    assert device.snmp_privacy_key == privacy_secret
+    assert auth_secret not in device.snmp_auth_key_encrypted
+    assert privacy_secret not in device.snmp_privacy_key_encrypted
+
+
 def test_device_mutations_require_csrf_and_reject_invalid_or_duplicate_data(
     device_encryption_key: str,
 ) -> None:
@@ -253,4 +298,19 @@ def test_device_mutations_require_csrf_and_reject_invalid_or_duplicate_data(
     )
     assert duplicate.status_code == 400
     assert "name" in duplicate.json()
+
+    duplicate_address = client.post(
+        reverse("devices:device-list"),
+        data=json.dumps(
+            {
+                **payload,
+                "name": "Another router",
+                "managementAddress": "192.0.2.10",
+            }
+        ),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+    assert duplicate_address.status_code == 400
+    assert "managementAddress" in duplicate_address.json()
     assert Device.objects.count() == 1

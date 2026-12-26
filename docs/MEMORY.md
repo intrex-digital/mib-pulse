@@ -2,7 +2,7 @@
 
 The current state of MibPulse. Permanent decisions are in `DECISIONS.md`.
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-26
 
 ## Current Status
 
@@ -35,7 +35,18 @@ batched Redis consumer that acknowledges stream entries only after database
 persistence. Raw samples are compressed after 7 days and retained for 30 days;
 hourly and daily rollups are retained for 2 years. Device and interface pages
 now show site-scoped inventory and sampled history graphs using stored counter
-deltas.
+deltas; open detail pages refresh their history every 30 seconds without hiding
+existing charts. Regressions cover counter reset/wrap graph rates, credential
+redaction, duplicate management addresses, slow-device isolation, and unknown
+states when history is absent. TASK-027 adds audited site-scoped threshold
+rules, alert records with open/acknowledged/resolved states, idempotent active
+deduplication, and append-only history. Rule, alert and history APIs enforce
+site scope and alert capabilities. TASK-028 evaluates persisted poller metrics
+for device/interface status and threshold rules before acknowledging the stream
+batch, with stable-recovery debounce for link flaps. TASK-029 adds a
+transactional opened/resolved email outbox, a lease-based retry worker, scoped
+recipients, and delivery status in the alert API; Telegram delivery and trap
+evaluation remain future work.
 
 ## Completed
 
@@ -95,10 +106,16 @@ deltas.
   SVG charts for status, traffic, errors, discards and available hardware data
 - TASK-026: standalone authenticated SNMP notification receiver with source
   validation, per-device rate limits, bounded queue and durable Redis stream
+- TASK-027: site-scoped alert rule management, active alert records, audited
+  state transitions and immutable history APIs
+- TASK-028: persisted metric evaluation for device/interface status and
+  threshold alerts, sustained-duration checks and flap-safe recovery
+- TASK-029: transactional alert email outbox, site-authorized recipients,
+  SMTP worker retries, and site-scoped delivery status
 
 ## Current Task
 
-TASK-027: create alert rules, alert states and history.
+TASK-030: send Telegram alerts and link Telegram accounts to users.
 
 ## Known Issues and Open Points
 
@@ -125,10 +142,13 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-027.
+1. Configure SMTP for the deployment, then start TASK-030.
 
-All 312 backend tests pass. Ruff lint/format, Django checks and fresh-database
-migration consistency also pass. Docker remains unavailable for live
+All 333 backend tests pass, including the email retry, recovery, and recipient
+scope cases. Fresh SQLite migrations, Django checks, Ruff checks, and the
+production frontend build pass. SMTP is not configured in the local preview;
+email behavior was verified with Django's in-memory backend. Docker and local
+Redis/PostgreSQL services are unavailable for Compose and live
 Redis/Timescale verification. The full frontend lint command reports
 pre-existing formatting issues in `frontend/src/main.tsx` and
 `frontend/src/test/setup.ts`.

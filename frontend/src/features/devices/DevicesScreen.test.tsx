@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type DeviceHistory,
@@ -77,6 +77,7 @@ const interfaceHistory: DeviceHistory = {
 }
 
 beforeEach(() => {
+  window.location.hash = '#devices'
   vi.mocked(getDeviceManagementData).mockResolvedValue({
     devices: [device],
     sites: [site],
@@ -196,5 +197,54 @@ describe('DevicesScreen', () => {
     ).toBeInTheDocument()
     expect(getDeviceHistory).toHaveBeenCalledWith(10, '1h', 30)
     expect(window.location.hash).toBe('#devices/10/interfaces/30')
+  })
+
+  it('refreshes visible device and interface history without hiding current charts', async () => {
+    const intervalSpy = vi.spyOn(window, 'setInterval')
+    const { unmount } = render(<DevicesScreen canManageDevices={false} />)
+    try {
+      await screen.findByRole('heading', { name: 'Core Router' })
+      fireEvent.click(screen.getByRole('button', { name: 'View Core Router' }))
+      await screen.findByRole('img', { name: 'CPU usage history chart' })
+      fireEvent.click(screen.getByRole('button', { name: 'View interface eth0' }))
+      await screen.findByRole('img', { name: 'Inbound traffic history chart' })
+
+      const refreshCall = intervalSpy.mock.calls.filter(([, delay]) => delay === 30_000).at(-1)
+      const refresh = refreshCall?.[0]
+      expect(refreshCall).toBeDefined()
+      expect(typeof refresh).toBe('function')
+      await act(async () => {
+        if (typeof refresh === 'function') {
+          refresh()
+        }
+        await Promise.resolve()
+      })
+
+      expect(getDeviceHistory).toHaveBeenCalledTimes(4)
+      expect(screen.getByRole('img', { name: 'Inbound traffic history chart' })).toBeVisible()
+    } finally {
+      unmount()
+      intervalSpy.mockRestore()
+    }
+  })
+
+  it('keeps device and interface state unknown when samples are absent', async () => {
+    vi.mocked(getDeviceHistory).mockResolvedValue({ range: '1h', series: [] })
+    render(<DevicesScreen canManageDevices={false} />)
+
+    await screen.findByRole('heading', { name: 'Core Router' })
+    fireEvent.click(screen.getByRole('button', { name: 'View Core Router' }))
+
+    expect(await screen.findByText('No device history yet')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('No status data')
+    expect(screen.queryByRole('img', { name: 'Device availability history chart' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View interface eth0' }))
+    expect(await screen.findByText('No interface history yet')).toBeInTheDocument()
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual([
+      'No status data',
+      'No status data',
+    ])
+    expect(screen.queryByRole('img', { name: 'Interface availability history chart' })).toBeNull()
   })
 })

@@ -18,6 +18,7 @@ from django.db.models.functions import RowNumber
 from redis.asyncio import Redis
 from redis.exceptions import ResponseError
 
+from workers.alert_evaluator import evaluate_metric_samples
 from workers.counters import counter_delta
 from workers.metrics_stream import RAW_METRIC_STREAM, RawMetricSample
 
@@ -264,6 +265,7 @@ def persist_metric_entries(entries: Sequence[SampleEntry]) -> None:
                 batch_size=MAX_BATCH_SIZE,
                 ignore_conflicts=True,
             )
+            evaluate_metric_samples(records)
     finally:
         close_old_connections()
 

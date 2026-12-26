@@ -70,6 +70,11 @@ task. Items marked *(proposed)* need your confirmation.
   development.
 - `TOTP_ENCRYPTION_KEY` is a separate mounted secret. Keep it stable and backed
   up; losing or rotating it makes enrolled authenticator secrets unreadable.
+- SMTP credentials are mounted only in the email worker through
+  `secrets/email_host_password`; keep that file out of source control and images.
+  Alert mail goes only to active users authorized to view alerts at that site
+  and Super Admins. Alert APIs expose delivery state but not recipient addresses
+  or message bodies.
 - Device passwords, community strings and keys are encrypted in the database.
   `DEVICE_CREDENTIAL_ENCRYPTION_KEY` is a mounted secret and is backed up
   separately from the TOTP key.

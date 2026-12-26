@@ -153,15 +153,34 @@ restrict the published host port to management networks.
 
 Exit: a disconnected test link raises one alert within 2 minutes.
 
-- [ ] TASK-027 Create alert rules, alert states and history
-- [ ] TASK-028 Raise and resolve alerts for up/down and thresholds, without repeats while a link flaps
-- [ ] TASK-029 Send email alerts
+- [x] TASK-027 Create alert rules, alert states and history
+- [x] TASK-028 Raise and resolve alerts for up/down and thresholds, without repeats while a link flaps
+- [x] TASK-029 Send email alerts
 - [ ] TASK-030 Send Telegram alerts and link Telegram accounts to users
 - [ ] TASK-031 Add acknowledge in the web app and in Telegram
 - [ ] TASK-032 Build the alert list screen
 
 Note for TASK-031: a Telegram webhook needs an HTTPS address that Telegram can
 reach from the internet. If the server must stay private, use long polling instead.
+
+TASK-027 adds audited, site-scoped alert rule management for metric thresholds,
+with optional device/interface targets and bounded evaluation duration. Alert
+records have open, acknowledged and resolved states, an active-alert
+deduplication constraint, and append-only transition history. Capability-gated
+APIs expose rules, alerts and history; transaction-safe service functions
+create alerts and record state transitions. Triggering and resolving alerts from
+polled events is TASK-028.
+
+TASK-028 evaluates persisted poller samples in the metric-writer transaction.
+Device/interface down samples open deduplicated alerts; recovery must remain
+stable for 45 seconds before resolution, preventing repeated alerts during link
+flaps. Enabled threshold rules track per-target condition duration, use counter
+deltas rather than raw counters, ignore reset samples, restart their duration
+after a 10-minute observation gap, and resolve when the condition clears.
+TASK-029 writes opened and resolved notifications to a transactional email
+outbox. The `email-worker` sends to active users who can view alerts at the
+affected site, plus Super Admins, retries temporary failures with exponential
+backoff, and exposes delivery state without exposing recipient addresses.
 
 ## Phase 5: Dashboard and release
 

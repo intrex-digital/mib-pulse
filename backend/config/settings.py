@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
-from config.secrets import read_secret
+from config.secrets import read_optional_secret, read_secret
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.audit.apps.AuditConfig",
     "apps.devices.apps.DevicesConfig",
+    "apps.alerts.apps.AlertsConfig",
     "apps.metrics.apps.MetricsConfig",
 ]
 
@@ -134,6 +135,37 @@ LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
+
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend",
+).strip()
+if not EMAIL_BACKEND:
+    raise ImproperlyConfigured("EMAIL_BACKEND must name a Django email backend.")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+try:
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+except ValueError as error:
+    raise ImproperlyConfigured(
+        "EMAIL_PORT and EMAIL_TIMEOUT must be integers."
+    ) from error
+if not 1 <= EMAIL_PORT <= 65_535:
+    raise ImproperlyConfigured("EMAIL_PORT must be between 1 and 65535.")
+if EMAIL_TIMEOUT <= 0:
+    raise ImproperlyConfigured("EMAIL_TIMEOUT must be a positive integer.")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = read_optional_secret("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = _environment_flag("EMAIL_USE_TLS", "true")
+EMAIL_USE_SSL = _environment_flag("EMAIL_USE_SSL")
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("EMAIL_USE_TLS and EMAIL_USE_SSL cannot both be true.")
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL",
+    "MibPulse <alerts@localhost>",
+).strip()
+if not DEFAULT_FROM_EMAIL or "\r" in DEFAULT_FROM_EMAIL or "\n" in DEFAULT_FROM_EMAIL:
+    raise ImproperlyConfigured("DEFAULT_FROM_EMAIL must be a non-empty single line.")
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

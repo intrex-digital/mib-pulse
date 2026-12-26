@@ -57,6 +57,57 @@ def test_poll_cycle_isolates_failures_and_respects_concurrency() -> None:
     assert peak_active == 2
 
 
+def test_slow_device_does_not_block_other_device_samples() -> None:
+    slow_started = asyncio.Event()
+    finish_slow_poll = asyncio.Event()
+    fast_sample_written = asyncio.Event()
+    written_device_ids: list[int] = []
+    devices = [SimpleNamespace(pk=1), SimpleNamespace(pk=2)]
+
+    class FakeWriter:
+        async def write(self, sample: object) -> str:
+            written_device_ids.append(sample.device_id)
+            if sample.device_id == 2:
+                fast_sample_written.set()
+            return "1700000000000-0"
+
+    async def load_devices() -> list[SimpleNamespace]:
+        return devices
+
+    async def poll(
+        device: SimpleNamespace,
+        *,
+        collect_traffic: bool,
+        collect_hardware: bool,
+    ) -> list[object]:
+        assert isinstance(collect_traffic, bool)
+        assert isinstance(collect_hardware, bool)
+        if device.pk == 1:
+            slow_started.set()
+            await finish_slow_poll.wait()
+        else:
+            await slow_started.wait()
+        return [SimpleNamespace(device_id=device.pk, metric=DEVICE_UP_METRIC, value=1)]
+
+    async def exercise() -> int:
+        task = asyncio.create_task(
+            PollerService(
+                max_concurrent_polls=2,
+                device_loader=load_devices,
+                device_poll=poll,
+                sample_writer=FakeWriter(),
+            ).poll_once()
+        )
+        try:
+            await asyncio.wait_for(fast_sample_written.wait(), timeout=1)
+            assert written_device_ids == [2]
+        finally:
+            finish_slow_poll.set()
+        return (await task).succeeded
+
+    assert asyncio.run(exercise()) == 2
+
+
 def test_poll_cycle_surfaces_device_load_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

@@ -4,6 +4,9 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from apps.accounts.models import Site
+from apps.alerts.models import Alert, AlertSeverity, AlertState
+from apps.devices.models import Device, Interface
 from apps.metrics.models import MetricSample
 from redis.exceptions import ResponseError
 from workers.metric_consumer import (
@@ -155,6 +158,65 @@ def test_consumer_records_reset_without_delta() -> None:
     assert samples[1].delta_value is None
     assert samples[1].counter_reset
     assert not samples[1].counter_wrapped
+
+
+@pytest.mark.django_db(transaction=True)
+def test_consumer_evaluates_device_down_before_acknowledging() -> None:
+    site = Site.objects.create(name="North")
+    device = Device.objects.create(
+        site=site,
+        name="Core Router",
+        management_address="192.0.2.50",
+    )
+    entry = (
+        "1700000000000-0",
+        RawMetricSample(
+            device_id=device.pk,
+            metric="deviceUp",
+            value=0,
+            observed_at=BASE_TIME,
+        ).as_stream_fields(),
+    )
+    client = FakeRedis([[entry]])
+    consumer = MetricStreamConsumer(client, consumer_name="unit-test")
+
+    assert asyncio.run(consumer.process_once()) == 1
+
+    alert = Alert.objects.get(device=device, state=AlertState.OPEN)
+    assert alert.severity == "critical"
+    assert client.pipeline_instance is not None
+    assert client.pipeline_instance.acknowledged == [entry[0]]
+    assert client.pipeline_instance.deleted == [entry[0]]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_consumer_evaluates_interface_down_before_acknowledging() -> None:
+    site = Site.objects.create(name="North")
+    device = Device.objects.create(
+        site=site,
+        name="Core Router",
+        management_address="192.0.2.50",
+    )
+    interface = Interface.objects.create(device=device, if_index=1, name="uplink0")
+    entry = (
+        "1700000000000-0",
+        RawMetricSample(
+            device_id=device.pk,
+            interface_id=interface.pk,
+            metric="ifOperStatus",
+            value=0,
+            observed_at=BASE_TIME,
+        ).as_stream_fields(),
+    )
+    client = FakeRedis([[entry]])
+    consumer = MetricStreamConsumer(client, consumer_name="unit-test")
+
+    assert asyncio.run(consumer.process_once()) == 1
+
+    alert = Alert.objects.get(interface=interface, state=AlertState.OPEN)
+    assert alert.severity == AlertSeverity.MAJOR
+    assert client.pipeline_instance is not None
+    assert client.pipeline_instance.acknowledged == [entry[0]]
 
 
 @pytest.mark.django_db(transaction=True)

@@ -25,6 +25,8 @@ import {
   saveDevice,
 } from '../../services/api'
 
+const HISTORY_REFRESH_INTERVAL_MS = 30_000
+
 interface DevicesScreenProps {
   canManageDevices: boolean
 }
@@ -389,6 +391,8 @@ function DeviceDetails({
   const overviewRequest = useRef(0)
   const deviceHistoryRequest = useRef(0)
   const interfaceHistoryRequest = useRef(0)
+  const hasDeviceHistory = useRef(false)
+  const hasInterfaceHistory = useRef(false)
 
   const loadOverview = useCallback(async () => {
     const requestId = ++overviewRequest.current
@@ -410,54 +414,67 @@ function DeviceDetails({
     }
   }, [device.id])
 
-  const loadDeviceHistory = useCallback(async () => {
-    const requestId = ++deviceHistoryRequest.current
-    setDeviceHistoryLoading(true)
-    setDeviceHistoryError(null)
-    try {
-      const result = await getDeviceHistory(device.id, range)
-      if (requestId === deviceHistoryRequest.current) {
-        setDeviceHistory(result)
+  const loadDeviceHistory = useCallback(
+    async (background = false) => {
+      const requestId = ++deviceHistoryRequest.current
+      if (!background || !hasDeviceHistory.current) {
+        setDeviceHistoryLoading(true)
       }
-    } catch (error) {
-      if (requestId === deviceHistoryRequest.current) {
-        setDeviceHistoryError(error instanceof Error ? error.message : 'Could not load history.')
+      setDeviceHistoryError(null)
+      try {
+        const result = await getDeviceHistory(device.id, range)
+        if (requestId === deviceHistoryRequest.current) {
+          setDeviceHistory(result)
+          hasDeviceHistory.current = true
+        }
+      } catch (error) {
+        if (requestId === deviceHistoryRequest.current) {
+          setDeviceHistoryError(error instanceof Error ? error.message : 'Could not load history.')
+        }
+      } finally {
+        if (requestId === deviceHistoryRequest.current) {
+          setDeviceHistoryLoading(false)
+        }
       }
-    } finally {
-      if (requestId === deviceHistoryRequest.current) {
-        setDeviceHistoryLoading(false)
-      }
-    }
-  }, [device.id, range])
+    },
+    [device.id, range],
+  )
 
-  const loadInterfaceHistory = useCallback(async () => {
-    if (interfaceId === null) {
-      interfaceHistoryRequest.current += 1
-      setInterfaceHistory(null)
-      setInterfaceHistoryError(null)
-      setInterfaceHistoryLoading(false)
-      return
-    }
-    const requestId = ++interfaceHistoryRequest.current
-    setInterfaceHistoryLoading(true)
-    setInterfaceHistoryError(null)
-    try {
-      const result = await getDeviceHistory(device.id, range, interfaceId)
-      if (requestId === interfaceHistoryRequest.current) {
-        setInterfaceHistory(result)
-      }
-    } catch (error) {
-      if (requestId === interfaceHistoryRequest.current) {
-        setInterfaceHistoryError(
-          error instanceof Error ? error.message : 'Could not load interface history.',
-        )
-      }
-    } finally {
-      if (requestId === interfaceHistoryRequest.current) {
+  const loadInterfaceHistory = useCallback(
+    async (background = false) => {
+      if (interfaceId === null) {
+        interfaceHistoryRequest.current += 1
+        setInterfaceHistory(null)
+        hasInterfaceHistory.current = false
+        setInterfaceHistoryError(null)
         setInterfaceHistoryLoading(false)
+        return
       }
-    }
-  }, [device.id, interfaceId, range])
+      const requestId = ++interfaceHistoryRequest.current
+      if (!background || !hasInterfaceHistory.current) {
+        setInterfaceHistoryLoading(true)
+      }
+      setInterfaceHistoryError(null)
+      try {
+        const result = await getDeviceHistory(device.id, range, interfaceId)
+        if (requestId === interfaceHistoryRequest.current) {
+          setInterfaceHistory(result)
+          hasInterfaceHistory.current = true
+        }
+      } catch (error) {
+        if (requestId === interfaceHistoryRequest.current) {
+          setInterfaceHistoryError(
+            error instanceof Error ? error.message : 'Could not load interface history.',
+          )
+        }
+      } finally {
+        if (requestId === interfaceHistoryRequest.current) {
+          setInterfaceHistoryLoading(false)
+        }
+      }
+    },
+    [device.id, interfaceId, range],
+  )
 
   useEffect(() => {
     void loadOverview()
@@ -470,6 +487,14 @@ function DeviceDetails({
   useEffect(() => {
     void loadInterfaceHistory()
   }, [loadInterfaceHistory])
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void loadDeviceHistory(true)
+      void loadInterfaceHistory(true)
+    }, HISTORY_REFRESH_INTERVAL_MS)
+    return () => window.clearInterval(intervalId)
+  }, [loadDeviceHistory, loadInterfaceHistory])
 
   const selectedInterface = overview?.interfaces.find((item) => item.id === interfaceId) ?? null
   const currentDeviceState = latestSeriesValue(deviceHistory, 'deviceUp')

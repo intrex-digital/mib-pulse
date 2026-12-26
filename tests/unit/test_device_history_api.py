@@ -192,6 +192,66 @@ def test_interface_history_returns_rates_and_rejects_foreign_interface() -> None
     assert foreign_response.status_code == 404
 
 
+def test_interface_history_does_not_spike_after_counter_reset_or_wrap() -> None:
+    site = Site.objects.create(name="North")
+    device = _device(site)
+    interface = Interface.objects.create(device=device, if_index=1, name="eth0")
+    client = _client_for_site(site)
+    start = timezone.now() - timedelta(minutes=6)
+
+    _sample(
+        device,
+        "ifHCInOctets",
+        4_000_000_000,
+        start,
+        interface=interface,
+    )
+    _sample(
+        device,
+        "ifHCInOctets",
+        100,
+        start + timedelta(minutes=1),
+        interface=interface,
+    )
+    _sample(
+        device,
+        "ifHCInOctets",
+        1_000,
+        start + timedelta(minutes=2),
+        interface=interface,
+        delta=900,
+    )
+    _sample(
+        device,
+        "ifHCInOctets",
+        (1 << 32) - 16,
+        start + timedelta(minutes=3),
+        interface=interface,
+    )
+    MetricSample.objects.create(
+        device_id=device.pk,
+        interface_id=interface.pk,
+        metric="ifHCInOctets",
+        value=10,
+        delta_value=26,
+        counter_bits=32,
+        counter_wrapped=True,
+        observed_at=start + timedelta(minutes=4),
+    )
+
+    response = client.get(
+        reverse("devices:device-history", args=[device.pk]),
+        {"interfaceId": interface.pk},
+    )
+
+    assert response.status_code == 200
+    series = {item["metric"]: item for item in response.json()["series"]}
+    traffic_points = series["inboundTraffic"]["points"]
+    assert len(traffic_points) == 2
+    assert traffic_points[0]["value"] == pytest.approx(0.00012)
+    assert traffic_points[1]["value"] == pytest.approx(26 * 8 / 60 / 1_000_000)
+
+
 def test_device_history_validates_range_and_requires_device_view() -> None:
     site = Site.objects.create(name="North")
     device = _device(site)

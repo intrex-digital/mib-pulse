@@ -188,7 +188,35 @@ Scheduler → Poller → SNMP client → Device
   errors and discards are shown as per-second rates. Device gauges include
   reachability, CPU, memory, and available temperature sensors.
 - Device and interface pages use accessible SVG charts with range selectors
-  and explicit loading, error, and no-history states.
+  and explicit loading, error, and no-history states. While a detail page is
+  open, its history refreshes every 30 seconds without hiding existing charts.
+
+### Alert rules and state history
+- Alert rules are scoped to a site and can target that site, one device, or one
+  interface. Each rule stores a metric identifier, comparison operator,
+  threshold, duration, severity, enabled state and creator.
+- The alert API restricts rule and alert reads to assigned active sites and
+  requires `alert.manage` for rule changes. Rule changes and service-level
+  alert transitions are written to the audit log.
+- Alerts persist their severity and target, use open, acknowledged and resolved
+  states, and keep append-only transition history. An active deduplication key
+  prevents repeated open alerts for the same incident; a resolved incident can
+  be raised again with the same key.
+- The metric writer evaluates persisted poller samples in the same transaction
+  before acknowledging the Redis batch. Device/interface down samples open
+  alerts, and up samples must remain stable for 45 seconds before recovery
+  resolves them. Threshold rules evaluate gauges and counter deltas for their
+  configured duration; counter reset samples do not satisfy a rule, and a
+  sample gap over 10 minutes restarts the duration window.
+- `create_alert` and `transition_alert` are the transaction-safe entry points
+  for alert producers and actions. They enqueue opened and resolved email
+  notifications in the same database transaction. The `email-worker` claims
+  outbox rows with leases, retries failures with exponential backoff, and
+  exposes delivery status through the site-scoped alert API without returning
+  recipient addresses or message bodies. Recipients are active users with
+  `alert.view` access to the affected site, plus Super Admins. SMTP credentials
+  are mounted only in the email worker. User-facing acknowledgment actions,
+  Telegram delivery, and trap evaluation remain later tasks.
 
 ### Alert flow
 ```

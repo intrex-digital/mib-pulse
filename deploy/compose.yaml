@@ -225,6 +225,48 @@ services:
     networks:
       - backend
 
+  email-worker:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command:
+      [
+        "python",
+        "manage.py",
+        "run_alert_emailer",
+        "--batch-size",
+        "${ALERT_EMAIL_BATCH_SIZE:-50}",
+        "--interval",
+        "${ALERT_EMAIL_POLL_INTERVAL_SECONDS:-15}",
+      ]
+    environment:
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DB_HOST: pgbouncer
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD_FILE: /run/secrets/email_host_password
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-10}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-MibPulse <alerts@localhost>}
+    secrets:
+      - django_secret_key
+      - db_app_password
+      - email_host_password
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - backend
+      - mail-egress
+
   proxy:
     build:
       context: ..
@@ -256,6 +298,7 @@ networks:
     internal: true
   frontend:
   device-egress:
+  mail-egress:
 
 secrets:
   postgres_password:
@@ -276,3 +319,5 @@ secrets:
     file: ../secrets/totp_encryption_key
   device_credential_encryption_key:
     file: ../secrets/device_credential_encryption_key
+  email_host_password:
+    file: ../secrets/email_host_password
