@@ -208,7 +208,7 @@ Exit: all MVP success criteria in `PRD.md` are met.
 - [x] TASK-034 Monitor MibPulse's own services and add an outside server check
 - [x] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
 - [x] TASK-036 Test restoring from a backup
-- [ ] TASK-037 Load test polling and alerts with 1,000 devices
+- [x] TASK-037 Load test polling and alerts with 1,000 devices
 - [ ] TASK-038 Run a security review and fix findings
 - [ ] TASK-039 Pilot on a few real devices, then release the MVP
 
@@ -232,6 +232,16 @@ TASK-036 exercises the real backup command against disposable PostgreSQL and
 Redis containers, restores both artifacts into fresh containers, verifies a
 database row, Redis key and checksums, and removes only the test containers.
 The test does not mount or modify the application data volumes.
+
+TASK-037 adds a disposable 1,000-device polling harness that drives repeated
+cycles through the poll scheduler, Redis-stream writer/consumer, alert
+evaluator, and email/Telegram workers with mocked senders. Poll results are
+synthetic. The direct smoke test uses an in-memory stream; the Docker wrapper
+uses disposable TimescaleDB and Redis services. Its default profile checks
+three cycles; the documented 24-hour soak and two-minute alert acceptance
+remain unchecked. The user asked to stop the 24-hour run early and proceed;
+the smoke and 65-second real-service timed validation passed, but no
+24-hour reliability claim is made.
 
 ## Phase 6: OLT and subscribers
 

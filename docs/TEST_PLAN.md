@@ -166,6 +166,21 @@ after configuring a bot username and token in a private test chat.
 - [ ] The outside check reports when the server is down
 - [ ] Backup, restore, update and rollback all work
 
+`tests/integration/test_polling_alerts_load.py` runs 1,000 synthetic devices
+through the poll scheduler, metric stream consumer, alert evaluator, and
+email/Telegram delivery workers. Direct pytest runs use SQLite and an
+in-memory Redis-compatible stream for the quick smoke profile. The
+`scripts/run_task037_load_test.py` wrapper instead provisions disposable
+TimescaleDB and Redis containers and uses the real database and Redis stream;
+it never connects to or mounts the application stack. Outbound email and
+Telegram senders are mocked, and SNMP responses are simulated. The 24-hour
+soak must use this wrapper: set `MIBPULSE_LOAD_TEST_DURATION_SECONDS=86400` and
+`MIBPULSE_LOAD_TEST_INTERVAL_SECONDS=30` before running it. The temporary
+database retains each sample until teardown, so reserve disk space for
+approximately 2.88 million samples. Keep the 24-hour and two-minute acceptance
+boxes unchecked: the user asked to stop the 24-hour soak before completion.
+The passing 65-second timed run does not establish 24-hour reliability.
+
 ## Interface
 
 Test at these widths, in dark and light themes:

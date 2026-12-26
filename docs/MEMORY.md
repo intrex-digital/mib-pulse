@@ -65,6 +65,16 @@ fast-forward-only updates, code-only rollback, and deployment status. It
 refuses to generate replacement secrets when data volumes exist, serializes
 mutations with an operation lock, and documents that backups exclude secrets
 and are not cross-service atomic; rollback does not reverse migrations.
+TASK-037 now has a Docker wrapper for isolated TimescaleDB and Redis services,
+plus a 1,000-device poll/alert harness with mocked SNMP results and
+email/Telegram senders. A 65-second real-service timed run completed three
+30-second cycles, persisted and acknowledged 3,000 samples, had a maximum
+cycle duration of 8.3 seconds, and completed mocked alert delivery in 7.8
+seconds. The full 24-hour soak and acceptance criteria remain unverified.
+The user asked to stop the 24-hour Docker-backed soak early and proceed; its
+disposable containers, volumes, and network were removed. The 24-hour and
+two-minute-under-24-hour acceptance criteria remain unchecked, and no
+24-hour reliability claim is made.
 
 ## Completed
 
@@ -145,10 +155,13 @@ and are not cross-service atomic; rollback does not reverse migrations.
   updates, code-only rollback, deployment status, and serialized operations
 - TASK-036: disposable-container backup/restore round-trip for PostgreSQL and
   durable Redis, including checksum verification and isolated cleanup
+- TASK-037: 1,000-device polling harness with disposable TimescaleDB/Redis,
+  verified by smoke and 65-second timed runs; the 24-hour soak was waived by
+  the user and its test-plan criteria remain unchecked
 
 ## Current Task
 
-TASK-037: load test polling and alerts with 1,000 devices.
+TASK-038: run a security review and fix substantiated findings.
 
 ## Known Issues and Open Points
 
@@ -175,7 +188,7 @@ Needed later:
 
 ## Next Step
 
-1. Implement TASK-037 load testing with 1,000 devices.
+1. Complete the read-only TASK-038 security review and address any findings.
 
 TASK-034 passed the full backend suite (367 tests) and frontend suite (43
 tests), Python and TypeScript checks, and a Docker rebuild. The local stack is

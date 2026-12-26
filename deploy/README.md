@@ -203,6 +203,33 @@ loaded into a fresh instance with AOF disabled so the snapshot is used as the
 restore source. Docker and the pinned PostgreSQL and Redis images must be
 available locally; otherwise the test skips.
 
+Run the TASK-037 polling/alert smoke test from PowerShell with:
+
+```powershell
+$env:DJANGO_SECRET_KEY = "task037-test-only"
+python -m pytest tests/integration/test_polling_alerts_load.py -q -s
+```
+
+It uses an isolated Django test database and 1,000 synthetic devices; it does
+not insert data into the running Compose stack. Direct pytest runs use SQLite
+and an in-memory stream adapter. For a real Redis and TimescaleDB smoke run,
+invoke `python scripts/run_task037_load_test.py`; it creates disposable
+containers, binds their ports only to loopback, and removes the containers,
+anonymous volumes, and network afterward. The email and Telegram senders are
+mocked, and SNMP responses are simulated. By default, the test runs three
+cycles and prints a JSON summary. To run the 24-hour soak:
+
+```powershell
+$env:MIBPULSE_LOAD_TEST_DURATION_SECONDS = "86400"
+$env:MIBPULSE_LOAD_TEST_INTERVAL_SECONDS = "30"
+python scripts/run_task037_load_test.py
+```
+
+The wrapper requires Docker Desktop and the pinned TimescaleDB and Redis images
+to be available locally. The soak writes one sample per device per cycle to
+its disposable TimescaleDB (about 2.88 million rows); allow sufficient disk
+space. Leave the 24-hour acceptance unchecked until that run passes.
+
 `update` requires a clean Git worktree, fetches the saved deployment branch
 (override with `MIBPULSE_BRANCH`), refuses non-fast-forward changes, creates a
 backup, applies migrations, rebuilds/restarts Compose, and checks container
