@@ -158,10 +158,11 @@ two-minute-under-24-hour acceptance criteria remain unchecked, and no
 - TASK-037: 1,000-device polling harness with disposable TimescaleDB/Redis,
   verified by smoke and 65-second timed runs; the 24-hour soak was waived by
   the user and its test-plan criteria remain unchecked
+- TASK-038: read-only security review; no substantiated vulnerabilities found
 
 ## Current Task
 
-TASK-038: run a security review and fix substantiated findings.
+TASK-039: pilot on a few real devices, then release the MVP.
 
 ## Known Issues and Open Points
 
@@ -188,7 +189,8 @@ Needed later:
 
 ## Next Step
 
-1. Complete the read-only TASK-038 security review and address any findings.
+1. Prepare the TASK-039 pilot with a few real devices and an approved test
+   window before any live monitoring.
 
 TASK-034 passed the full backend suite (367 tests) and frontend suite (43
 tests), Python and TypeScript checks, and a Docker rebuild. The local stack is

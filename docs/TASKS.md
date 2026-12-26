@@ -209,7 +209,7 @@ Exit: all MVP success criteria in `PRD.md` are met.
 - [x] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
 - [x] TASK-036 Test restoring from a backup
 - [x] TASK-037 Load test polling and alerts with 1,000 devices
-- [ ] TASK-038 Run a security review and fix findings
+- [x] TASK-038 Run a security review and fix findings
 - [ ] TASK-039 Pilot on a few real devices, then release the MVP
 
 TASK-034 adds 15-second worker heartbeats with a 60-second stale threshold,
@@ -242,6 +242,10 @@ three cycles; the documented 24-hour soak and two-minute alert acceptance
 remain unchecked. The user asked to stop the 24-hour run early and proceed;
 the smoke and 65-second real-service timed validation passed, but no
 24-hour reliability claim is made.
+
+TASK-038 completed a read-only review of the repository and current changes.
+The reviewer reported no substantiated vulnerabilities; no fixes were
+required.
 
 ## Phase 6: OLT and subscribers
 
