@@ -59,7 +59,12 @@ the last successful view when the API is unreachable.
 TASK-034 adds 15-second heartbeats with a 60-second stale threshold for
 background workers, a Super-Admin-only system health view covering workers,
 PostgreSQL and Redis, Compose worker health checks, a minimal readiness route,
-and an HTTPS probe intended to run from an independent host.
+and an HTTPS probe intended to run from an independent host. TASK-035 adds
+Linux Compose setup, protected PostgreSQL and durable Redis backups,
+fast-forward-only updates, code-only rollback, and deployment status. It
+refuses to generate replacement secrets when data volumes exist, serializes
+mutations with an operation lock, and documents that backups exclude secrets
+and are not cross-service atomic; rollback does not reverse migrations.
 
 ## Completed
 
@@ -136,10 +141,12 @@ and an HTTPS probe intended to run from an independent host.
 - TASK-034: background-worker heartbeats and container health checks,
   Super-Admin service health visibility, a minimal readiness endpoint, and an
   independently scheduled HTTPS check script
+- TASK-035: Linux setup, protected PostgreSQL/Redis backups, fast-forward
+  updates, code-only rollback, deployment status, and serialized operations
 
 ## Current Task
 
-TASK-035: write `scripts/mibpulse.sh` for setup, backup, update, rollback and status.
+TASK-036: test restoring from a backup.
 
 ## Known Issues and Open Points
 
@@ -166,7 +173,7 @@ Needed later:
 
 ## Next Step
 
-1. Implement TASK-035 setup, backup, update, rollback and status.
+1. Implement TASK-036 backup restoration testing.
 
 TASK-034 passed the full backend suite (367 tests) and frontend suite (43
 tests), Python and TypeScript checks, and a Docker rebuild. The local stack is

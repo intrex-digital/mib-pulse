@@ -206,7 +206,7 @@ Exit: all MVP success criteria in `PRD.md` are met.
 
 - [x] TASK-033 Build the dashboard with live updates
 - [x] TASK-034 Monitor MibPulse's own services and add an outside server check
-- [ ] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
+- [x] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
 - [ ] TASK-036 Test restoring from a backup
 - [ ] TASK-037 Load test polling and alerts with 1,000 devices
 - [ ] TASK-038 Run a security review and fix findings
@@ -219,6 +219,14 @@ health view for workers, PostgreSQL and both Redis instances. The anonymous
 `scripts/check_external.sh` provides a generic HTTPS check for an external
 scheduler. Configure a public TLS ingress and monitor notifications outside
 this loopback-only Compose stack.
+
+TASK-035 adds Linux Compose operations for idempotent setup, protected
+PostgreSQL and durable Redis backups, fast-forward-only updates, code-only
+rollback, and deployment status. Missing secrets are never regenerated when
+data volumes already exist; an operation lock prevents overlapping changes.
+Backups exclude secrets and are not cross-service atomic. Migration changes
+must remain compatible with the prior application revision because rollback
+does not restore data or reverse migrations.
 
 ## Phase 6: OLT and subscribers
 

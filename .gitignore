@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 secrets/
+backups/
+.mibpulse/
 *.pem
 *.key
 *.sqlite3

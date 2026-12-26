@@ -81,7 +81,10 @@ Docker Compose on our own server, with pinned image versions and health checks.
 - Trap and flow receivers use host networking *(proposed)*, so device source
   addresses are kept.
 - Only the diagnostic worker gets raw network permission.
-- `scripts/mibpulse.sh` handles setup, backup, update, rollback and status.
+- `scripts/mibpulse.sh` handles Linux setup, PostgreSQL/durable-Redis backups,
+  fast-forward updates, code-only rollback, and status. Backups exclude secrets
+  and are individually captured rather than cross-service atomic. State is
+  tracked outside Git; database migrations are never implicitly reversed.
 
 ## Architecture
 

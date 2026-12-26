@@ -159,6 +159,56 @@ unsuccessfully on connection errors or a non-200 response. Schedule it on the
 external host and configure notifications there; do not run the check from the
 MibPulse server itself.
 
+## Linux server operations
+
+`scripts/mibpulse.sh` provides the standard Docker Compose operations. Run it
+from a checked-out MibPulse repository on a Linux host with Bash, Git, Docker
+Compose v2, OpenSSL, Python 3, `curl`, `sha256sum`, and `install` available:
+
+```sh
+./scripts/mibpulse.sh setup
+./scripts/mibpulse.sh status
+./scripts/mibpulse.sh backup
+./scripts/mibpulse.sh update
+./scripts/mibpulse.sh rollback
+```
+
+`setup` copies `.env.example` only when `.env` is absent, creates missing
+file-backed secrets without overwriting existing ones, starts the stack, runs
+Django migrations, and waits for service health. If a PostgreSQL data volume
+already exists and a required secret is missing, setup stops; restore that
+deployment's original secret instead of generating replacement credentials.
+Review `.env` deployment settings before exposing any endpoint.
+
+`backup` writes a PostgreSQL custom-format dump and a durable Redis RDB snapshot
+to `backups/` by default. Set `MIBPULSE_BACKUP_DIR` to use protected storage
+outside the repository. The completed directory has mode `0700`; its data,
+manifest, and checksum files have mode `0600`. The script verifies both data
+files and publishes the directory only after both snapshots succeed. `.env`
+and `secrets/` are intentionally excluded: protect and back up secrets
+separately. PostgreSQL and Redis snapshots are captured independently and are
+not one cross-service atomic point-in-time backup.
+
+`update` requires a clean Git worktree, fetches the saved deployment branch
+(override with `MIBPULSE_BRANCH`), refuses non-fast-forward changes, creates a
+backup, applies migrations, rebuilds/restarts Compose, and checks container
+health and `/health/ready/`. Keep migrations compatible with the previously
+running application. If the update fails, it attempts to rebuild the prior
+application revision; applied database migrations are not reversed.
+`rollback` deploys the previously recorded application revision and preserves
+current PostgreSQL and Redis data. It never runs a schema downgrade or restores
+a backup. Inspect the database and take an explicit recovery action if a
+migration itself requires data restoration.
+
+`status` reports the Git/deployment revisions, Compose container states, and
+readiness. Deployment tracking is stored in the ignored `.mibpulse/` directory;
+backups and this local state are not committed. A single-operation lock prevents
+overlapping setup, backup, update, and rollback commands. If a process is
+forcibly killed and leaves `.mibpulse/operation.lock`, verify the recorded PID
+is no longer running before removing the stale lock. Set
+`COMPOSE_PROFILES=telegram` in `.env` when the optional Telegram worker should
+be managed with the rest of the stack.
+
 Django application logs are newline-delimited JSON on standard error.
 They include a UTC timestamp, level, logger, message and safe structured
 `extra` fields. Sensitive extra-field names are redacted; do not put secrets in
