@@ -1,1 +1,3 @@
 deploy/postgres/*.sh text eol=lf
+frontend/**/*.ts text eol=lf
+frontend/**/*.tsx text eol=lf
