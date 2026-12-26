@@ -789,3 +789,87 @@ def test_alert_detail_is_site_scoped_and_exposes_acknowledgement_state() -> None
     assert response.status_code == 200
     assert response.json()["state"] == AlertState.ACKNOWLEDGED
     assert response.json()["acknowledgedAt"] is not None
+
+
+def test_alert_acknowledge_api_is_site_scoped_audited_and_idempotent() -> None:
+    site = Site.objects.create(name="North")
+    other_site = Site.objects.create(name="South")
+    alert, _ = create_alert(
+        deduplication_key="north:uplink",
+        title="North uplink down",
+        site=site,
+    )
+    hidden, _ = create_alert(
+        deduplication_key="south:uplink",
+        title="South uplink down",
+        site=other_site,
+    )
+    client, csrf_token = _client(sites=(site,), enforce_csrf=True)
+    fiber_client, _ = _client(UserRole.FIBER_TECH, username="fiber", sites=(site,))
+    endpoint = reverse("alerts:alert-acknowledge", args=[alert.pk])
+
+    acknowledged = client.post(
+        endpoint,
+        data=json.dumps({}),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+    repeated = client.post(
+        endpoint,
+        data=json.dumps({}),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+    denied = fiber_client.post(
+        reverse("alerts:alert-acknowledge", args=[alert.pk]),
+        data=json.dumps({}),
+        content_type="application/json",
+    )
+    hidden_response = client.post(
+        reverse("alerts:alert-acknowledge", args=[hidden.pk]),
+        data=json.dumps({}),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+
+    assert acknowledged.status_code == 200
+    assert acknowledged.json()["state"] == AlertState.ACKNOWLEDGED
+    assert acknowledged.json()["acknowledgedAt"] is not None
+    assert repeated.status_code == 200
+    assert denied.status_code == 403
+    assert hidden_response.status_code == 404
+    assert (
+        AlertHistory.objects.filter(
+            alert=alert,
+            to_state=AlertState.ACKNOWLEDGED,
+        ).count()
+        == 1
+    )
+    assert (
+        AuditEvent.objects.filter(
+            action="alert.acknowledged",
+            target_id=str(alert.pk),
+        ).count()
+        == 1
+    )
+
+
+def test_alert_acknowledge_api_rejects_resolved_alerts() -> None:
+    site = Site.objects.create(name="North")
+    alert, _ = create_alert(
+        deduplication_key="north:resolved",
+        title="North uplink recovered",
+        site=site,
+    )
+    client, csrf_token = _client(sites=(site,), enforce_csrf=True)
+    transition_alert(alert.pk, AlertState.RESOLVED)
+
+    response = client.post(
+        reverse("alerts:alert-acknowledge", args=[alert.pk]),
+        data=json.dumps({}),
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "This alert can no longer be acknowledged."

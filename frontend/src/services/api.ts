@@ -12,6 +12,8 @@ export interface SessionUser extends UserSummary {
   canManageUsers: boolean
   canViewDevices: boolean
   canManageDevices: boolean
+  canViewAlerts: boolean
+  canManageAlerts: boolean
 }
 
 export interface TelegramLinkStatus {
@@ -88,6 +90,18 @@ export interface HistorySeries {
 export interface DeviceHistory {
   range: HistoryRange
   series: HistorySeries[]
+}
+
+export interface AlertRecord {
+  id: number
+  title: string
+  message: string
+  siteName: string
+  deviceName: string | null
+  interfaceName: string | null
+  severity: string
+  state: 'open' | 'acknowledged' | 'resolved'
+  triggeredAt: string
 }
 
 export interface DeviceInput {
@@ -228,7 +242,9 @@ function parseSessionUser(payload: unknown): SessionUser {
     typeof user.roleLabel !== 'string' ||
     typeof user.canManageUsers !== 'boolean' ||
     typeof user.canViewDevices !== 'boolean' ||
-    typeof user.canManageDevices !== 'boolean'
+    typeof user.canManageDevices !== 'boolean' ||
+    typeof user.canViewAlerts !== 'boolean' ||
+    typeof user.canManageAlerts !== 'boolean'
   ) {
     throw new ApiError('The server returned invalid session user data.', 502)
   }
@@ -243,6 +259,8 @@ function parseSessionUser(payload: unknown): SessionUser {
     canManageUsers: user.canManageUsers,
     canViewDevices: user.canViewDevices,
     canManageDevices: user.canManageDevices,
+    canViewAlerts: user.canViewAlerts,
+    canManageAlerts: user.canManageAlerts,
   }
 }
 
@@ -395,6 +413,47 @@ function parseHistory(value: unknown): DeviceHistory {
     return { metric: item.metric, label: item.label, unit: item.unit, points }
   })
   return { range: parseHistoryRange(history.range), series }
+}
+
+function parseAlert(value: unknown): AlertRecord {
+  const alert = requireRecord(value, 'alert')
+  if (
+    typeof alert.id !== 'number' ||
+    typeof alert.title !== 'string' ||
+    typeof alert.message !== 'string' ||
+    typeof alert.siteName !== 'string' ||
+    (alert.deviceName !== null && typeof alert.deviceName !== 'string') ||
+    (alert.interfaceName !== null && typeof alert.interfaceName !== 'string') ||
+    typeof alert.severity !== 'string' ||
+    (alert.state !== 'open' && alert.state !== 'acknowledged' && alert.state !== 'resolved') ||
+    typeof alert.triggeredAt !== 'string' ||
+    !Number.isFinite(Date.parse(alert.triggeredAt))
+  ) {
+    throw new ApiError('The server returned invalid alert data.', 502)
+  }
+  return {
+    id: alert.id,
+    title: alert.title,
+    message: alert.message,
+    siteName: alert.siteName,
+    deviceName: alert.deviceName,
+    interfaceName: alert.interfaceName,
+    severity: alert.severity,
+    state: alert.state,
+    triggeredAt: alert.triggeredAt,
+  }
+}
+
+export async function getOpenAlerts(): Promise<AlertRecord[]> {
+  const payload = requireRecord(await requestJson('/api/alerts/?state=open'), 'alert list')
+  if (!Array.isArray(payload.alerts)) {
+    throw new ApiError('The server returned invalid alert list data.', 502)
+  }
+  return payload.alerts.map(parseAlert)
+}
+
+export async function acknowledgeAlert(alertId: number): Promise<AlertRecord> {
+  return parseAlert(await postJson(`/api/alerts/${alertId}/acknowledge/`, {}))
 }
 
 export async function getSessionUser(): Promise<SessionUser> {

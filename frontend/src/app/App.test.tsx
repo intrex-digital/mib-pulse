@@ -2,10 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
+  acknowledgeAlert,
   createTelegramLink,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
+  getOpenAlerts,
   getSessionUser,
   getTelegramLinkStatus,
   getUserManagementData,
@@ -20,9 +22,11 @@ vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
   return {
     ...actual,
+    acknowledgeAlert: vi.fn(),
     getDeviceHistory: vi.fn(),
     getDeviceManagementData: vi.fn(),
     getDeviceOverview: vi.fn(),
+    getOpenAlerts: vi.fn(),
     getSessionUser: vi.fn(),
     getTelegramLinkStatus: vi.fn(),
     getUserManagementData: vi.fn(),
@@ -45,6 +49,8 @@ const sessionUser = {
   canManageUsers: true,
   canViewDevices: true,
   canManageDevices: true,
+  canViewAlerts: true,
+  canManageAlerts: true,
 }
 
 beforeEach(() => {
@@ -65,6 +71,8 @@ beforeEach(() => {
   vi.mocked(getDeviceManagementData).mockResolvedValue({ devices: [], sites: [] })
   vi.mocked(getDeviceOverview).mockReset()
   vi.mocked(getDeviceHistory).mockReset()
+  vi.mocked(getOpenAlerts).mockResolvedValue([])
+  vi.mocked(acknowledgeAlert).mockReset()
   vi.mocked(getUserManagementData).mockResolvedValue({
     users: [],
     roles: [{ value: 'read_only_viewer', label: 'Read-Only Viewer' }],
@@ -154,6 +162,15 @@ describe('App', () => {
     expect(getDeviceManagementData).toHaveBeenCalledOnce()
   })
 
+  it('opens the alert acknowledgement view for alert viewers', async () => {
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    fireEvent.click(screen.getByRole('link', { name: 'Alerts' }))
+
+    expect(await screen.findByRole('heading', { name: 'No open alerts' })).toBeInTheDocument()
+    expect(getOpenAlerts).toHaveBeenCalledOnce()
+  })
+
   it('keeps deep-linked interface pages inside the Devices section', async () => {
     const device = {
       id: 10,
@@ -209,11 +226,14 @@ describe('App', () => {
       canManageUsers: false,
       canViewDevices: false,
       canManageDevices: false,
+      canViewAlerts: false,
+      canManageAlerts: false,
     })
     render(<App />)
 
     await screen.findByRole('heading', { name: 'Dashboard' })
     expect(screen.queryByRole('link', { name: 'Devices' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Alerts' })).not.toBeInTheDocument()
   })
 
   it('creates a user from the user management form', async () => {

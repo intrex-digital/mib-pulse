@@ -8,6 +8,7 @@ from django.db import close_old_connections
 from integrations.telegram import TelegramAPIError, get_telegram_updates
 
 from apps.accounts.telegram import handle_telegram_update
+from apps.alerts.telegram_actions import handle_telegram_callback
 from apps.alerts.telegram_delivery import process_telegram_deliveries
 
 LOGGER = logging.getLogger(__name__)
@@ -93,10 +94,13 @@ class Command(BaseCommand):
 
                 for update in updates:
                     try:
-                        handle_telegram_update(update)
+                        if "callback_query" in update:
+                            handle_telegram_callback(update)
+                        else:
+                            handle_telegram_update(update)
                     except TelegramAPIError as error:
                         LOGGER.warning(
-                            "Telegram account-link reply failed.",
+                            "Telegram update reply failed.",
                             extra={
                                 "error_type": type(error).__name__,
                                 "update_id": update["update_id"],

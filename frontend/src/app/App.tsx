@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/FeedbackStat
 import { ThemeProvider } from '../components/ThemeProvider'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { TelegramAccountLink } from '../features/account/TelegramAccountLink'
+import { AlertsScreen } from '../features/alerts/AlertsScreen'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { DevicesScreen } from '../features/devices/DevicesScreen'
 import { UserManagementScreen } from '../features/users/UserManagementScreen'
@@ -53,7 +54,7 @@ const sections: Section[] = [
   {
     id: 'alerts',
     label: 'Alerts',
-    description: 'Review active incidents and recent alert history.',
+    description: 'Review and acknowledge open alerts.',
     Icon: Bell,
   },
   {
@@ -72,9 +73,15 @@ const usersSection: Section = {
 }
 
 function getAvailableSections(user: SessionUser): Section[] {
-  const availableSections = user.canViewDevices
-    ? sections
-    : sections.filter((section) => section.id !== 'devices')
+  const availableSections = sections.filter((section) => {
+    if (section.id === 'devices') {
+      return user.canViewDevices
+    }
+    if (section.id === 'alerts') {
+      return user.canViewAlerts
+    }
+    return true
+  })
   return user.canManageUsers ? [...availableSections, usersSection] : availableSections
 }
 
@@ -304,6 +311,10 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
           ) : activeSection.id === 'devices' && user.canViewDevices ? (
             <div className="dashboard-content">
               <DevicesScreen canManageDevices={user.canManageDevices} />
+            </div>
+          ) : activeSection.id === 'alerts' && user.canViewAlerts ? (
+            <div className="dashboard-content">
+              <AlertsScreen canManageAlerts={user.canManageAlerts} />
             </div>
           ) : activeSection.id === 'users' && user.canManageUsers ? (
             <div className="dashboard-content">

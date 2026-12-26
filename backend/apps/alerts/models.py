@@ -38,6 +38,7 @@ class AlertEmailStatus(models.TextChoices):
 
 class AlertTelegramEvent(models.TextChoices):
     OPENED = "opened", "Opened"
+    ACKNOWLEDGED = "acknowledged", "Acknowledged"
     RESOLVED = "resolved", "Resolved"
 
 
@@ -388,8 +389,9 @@ class AlertTelegramDelivery(models.Model):
         null=True,
         blank=True,
     )
-    event = models.CharField(max_length=8, choices=AlertTelegramEvent.choices)
+    event = models.CharField(max_length=12, choices=AlertTelegramEvent.choices)
     body = models.TextField()
+    telegram_message_id = models.PositiveBigIntegerField(null=True, blank=True)
     status = models.CharField(
         max_length=9,
         choices=AlertTelegramStatus.choices,

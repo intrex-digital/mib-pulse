@@ -532,6 +532,80 @@ summary {
   margin: 0 auto;
 }
 
+.alert-screen,
+.alert-card-list {
+  display: grid;
+  gap: 12px;
+}
+
+.alert-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-card {
+  border: 1px solid var(--mib-border);
+  border-radius: 12px;
+  background: var(--mib-surface);
+  padding: 18px;
+}
+
+.alert-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--mib-muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.alert-card h2 {
+  margin: 12px 0 0;
+  color: var(--mib-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.alert-severity {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mib-warning) 12%, transparent);
+  padding: 4px 9px;
+  color: var(--mib-warning);
+  font-weight: 600;
+}
+
+.alert-severity[data-severity="critical"],
+.alert-severity[data-severity="major"] {
+  background: color-mix(in srgb, var(--mib-danger) 12%, transparent);
+  color: var(--mib-danger);
+}
+
+.alert-severity[data-severity="info"] {
+  background: color-mix(in srgb, var(--mib-info) 12%, transparent);
+  color: var(--mib-info);
+}
+
+.alert-location,
+.alert-message {
+  margin: 6px 0 0;
+  color: var(--mib-muted);
+  font-size: 13px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.alert-message {
+  color: var(--mib-text);
+}
+
+.alert-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
 .feedback-card {
   border: 1px solid var(--mib-border);
   border-radius: 12px;
@@ -612,6 +686,13 @@ summary {
 .telegram-link-panel .button-secondary {
   width: 100%;
   margin: 4px 0 0;
+}
+
+.alert-card-actions .button-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
 }
 
 .feedback-state,

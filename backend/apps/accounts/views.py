@@ -45,6 +45,8 @@ def session_view(request: HttpRequest) -> JsonResponse:
                 "canManageUsers": has_capability(user, Capability.USER_MANAGE),
                 "canViewDevices": has_capability(user, Capability.DEVICE_VIEW),
                 "canManageDevices": has_capability(user, Capability.DEVICE_MANAGE),
+                "canViewAlerts": has_capability(user, Capability.ALERT_VIEW),
+                "canManageAlerts": has_capability(user, Capability.ALERT_MANAGE),
             }
         }
     )

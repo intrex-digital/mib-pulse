@@ -15,7 +15,10 @@ from apps.alerts.models import (
     AlertState,
     AlertTelegramEvent,
 )
-from apps.alerts.telegram_delivery import enqueue_alert_telegram
+from apps.alerts.telegram_delivery import (
+    enqueue_alert_telegram,
+    enqueue_alert_telegram_acknowledgement,
+)
 from apps.audit.services import record_event
 from apps.devices.models import Device, Interface
 
@@ -164,7 +167,9 @@ def transition_alert(
             target_label=alert.title,
             details={"fromState": from_state, "toState": to_state},
         )
-        if to_state == AlertState.RESOLVED:
+        if to_state == AlertState.ACKNOWLEDGED:
+            enqueue_alert_telegram_acknowledgement(alert, actor=actor)
+        elif to_state == AlertState.RESOLVED:
             enqueue_alert_email(
                 alert,
                 AlertEmailEvent.RESOLVED,

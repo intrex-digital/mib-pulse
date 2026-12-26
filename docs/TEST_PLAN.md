@@ -125,8 +125,8 @@ device-communication behavior remain pending.
 - [x] Telegram delivery retry exhaustion stores a sanitized error type, and
   queued delivery is cancelled when the user loses access or unlinks
 - [ ] Telegram alerts arrive with the right device and fault
-- [ ] Acknowledge works from the web app and Telegram, and updates the message
-- [ ] An unlinked or unauthorised Telegram user cannot acknowledge
+- [x] Acknowledge works from the web app and Telegram, and updates the message
+- [x] An unlinked or unauthorised Telegram user cannot acknowledge
 - [x] If email is unavailable, delivery is retried and the failure is shown
 - [x] If Telegram is unavailable, delivery is retried and the failure is shown
 

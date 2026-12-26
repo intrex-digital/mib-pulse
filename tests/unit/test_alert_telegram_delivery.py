@@ -83,6 +83,16 @@ def test_alerts_are_sent_only_to_linked_site_viewers_and_status_is_private(
     alert = _alert(site, device=device, interface=interface)
     deliveries = list(alert.telegram_deliveries.order_by("user_id"))
     sent_messages: list[tuple[str, str]] = []
+    acknowledgement_buttons: dict[str, bool] = {}
+    opened_message_ids = iter((501, 502, 503))
+    monkeypatch.setattr(
+        "apps.alerts.telegram_delivery.send_telegram_alert_message",
+        lambda *, chat_id, text, alert_id, can_acknowledge: (
+            sent_messages.append((chat_id, text)),
+            acknowledgement_buttons.__setitem__(chat_id, can_acknowledge),
+            next(opened_message_ids),
+        )[2],
+    )
     monkeypatch.setattr(
         "apps.alerts.telegram_delivery.send_telegram_message",
         lambda *, chat_id, text: sent_messages.append((chat_id, text)),
@@ -109,6 +119,17 @@ def test_alerts_are_sent_only_to_linked_site_viewers_and_status_is_private(
     assert (
         alert.telegram_deliveries.filter(status=AlertTelegramStatus.SENT).count() == 3
     )
+    assert acknowledgement_buttons == {
+        "248012345": True,
+        "248012346": False,
+        "248012347": True,
+    }
+    assert {
+        delivery.telegram_message_id
+        for delivery in alert.telegram_deliveries.filter(
+            event=AlertTelegramEvent.OPENED
+        )
+    } == {501, 502, 503}
     assert all("&lt;Uplink&gt; down" in text for _, text in sent_messages)
     assert all("&lt;router&gt;" in text for _, text in sent_messages)
     assert all("&amp; not responding" in text for _, text in sent_messages)
@@ -135,11 +156,18 @@ def test_delivery_retries_then_reports_sanitized_terminal_failure(
     delivery = AlertTelegramDelivery.objects.get(alert=alert, user=user)
     failure = TelegramTransportError("bot_token=must-not-be-stored")
 
-    def fail_to_send(*, chat_id: str, text: str) -> None:
+    def fail_to_send(
+        *,
+        chat_id: str,
+        text: str,
+        alert_id: int,
+        can_acknowledge: bool,
+    ) -> None:
         raise failure
 
     monkeypatch.setattr(
-        "apps.alerts.telegram_delivery.send_telegram_message", fail_to_send
+        "apps.alerts.telegram_delivery.send_telegram_alert_message",
+        fail_to_send,
     )
     now = timezone.now()
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -183,3 +211,49 @@ def test_lost_site_access_cancels_queued_delivery(
     delivery.refresh_from_db()
     assert delivery.status == AlertTelegramStatus.CANCELLED
     assert delivery.last_error == "Telegram account is no longer linked."
+
+
+def test_web_acknowledgement_edits_sent_telegram_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    site = Site.objects.create(name="North")
+    operator = _user(
+        "north-noc",
+        UserRole.NOC_LEAD,
+        sites=(site,),
+        chat_id=248_012_345,
+    )
+    alert = _alert(site)
+    edits: list[tuple[str, int, str]] = []
+    monkeypatch.setattr(
+        "apps.alerts.telegram_delivery.send_telegram_alert_message",
+        lambda **kwargs: 704,
+    )
+    monkeypatch.setattr(
+        "apps.alerts.telegram_delivery.edit_telegram_alert_message",
+        lambda *, chat_id, message_id, text: edits.append((chat_id, message_id, text)),
+    )
+
+    assert process_telegram_deliveries(limit=1) == 1
+    opened = AlertTelegramDelivery.objects.get(
+        alert=alert,
+        user=operator,
+        event=AlertTelegramEvent.OPENED,
+    )
+    assert opened.telegram_message_id == 704
+
+    transition_alert(alert.pk, AlertState.ACKNOWLEDGED, actor=operator)
+    acknowledgement = AlertTelegramDelivery.objects.get(
+        alert=alert,
+        user=operator,
+        event=AlertTelegramEvent.ACKNOWLEDGED,
+    )
+    assert acknowledgement.telegram_message_id == opened.telegram_message_id
+    assert process_telegram_deliveries(limit=1) == 1
+
+    acknowledgement.refresh_from_db()
+    assert acknowledgement.status == AlertTelegramStatus.SENT
+    assert len(edits) == 1
+    assert edits[0][0:2] == ("248012345", 704)
+    assert "Alert acknowledged" in edits[0][2]
+    assert "Acknowledged by: north-noc" in edits[0][2]

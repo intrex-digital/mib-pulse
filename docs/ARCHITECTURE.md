@@ -219,8 +219,11 @@ Scheduler → Poller → SNMP client → Device
   `alert.view` access to the affected site, plus Super Admins. SMTP credentials
   are mounted only in the email worker. TASK-030 adds Telegram account pairing
   and an optional outbound-long-polling bot worker, with a separate transactional
-  delivery outbox and no public webhook. User-facing acknowledgment actions and
-  trap evaluation remain later tasks.
+  delivery outbox and no public webhook. TASK-031 adds a site-scoped,
+  `alert.manage` acknowledgement action in the web app and verified private-chat
+  Telegram callbacks. Sent Telegram message IDs are tracked internally so
+  acknowledgement edits can be retried through the delivery outbox; chat and
+  message IDs are never returned by alert APIs.
 
 ### Alert flow
 ```

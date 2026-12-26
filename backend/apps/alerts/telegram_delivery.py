@@ -5,7 +5,12 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from integrations.telegram import TelegramAPIError, send_telegram_message
+from integrations.telegram import (
+    TelegramAPIError,
+    edit_telegram_alert_message,
+    send_telegram_alert_message,
+    send_telegram_message,
+)
 
 from apps.accounts.models import User, UserRole
 from apps.accounts.permissions import (
@@ -21,6 +26,7 @@ from apps.alerts.delivery_policy import (
 )
 from apps.alerts.models import (
     Alert,
+    AlertState,
     AlertTelegramDelivery,
     AlertTelegramEvent,
     AlertTelegramStatus,
@@ -67,7 +73,12 @@ def _telegram_message(
     event: str,
     event_message: str,
 ) -> str:
-    label = "Alert opened" if event == AlertTelegramEvent.OPENED else "Alert resolved"
+    labels = {
+        AlertTelegramEvent.OPENED: "Alert opened",
+        AlertTelegramEvent.ACKNOWLEDGED: "Alert acknowledged",
+        AlertTelegramEvent.RESOLVED: "Alert resolved",
+    }
+    label = labels[event]
     lines = [
         f"<b>{label} · {_escaped(alert.get_severity_display())}</b>",
         f"<b>{_escaped(alert.title, 120)}</b>",
@@ -84,7 +95,9 @@ def _telegram_message(
     lines.append(f"Started: {_escaped(alert.triggered_at.isoformat(), 64)}")
     if alert.message:
         lines.append(f"Details: {_escaped(alert.message, 100)}")
-    if event_message and event_message != alert.message:
+    if event == AlertTelegramEvent.ACKNOWLEDGED and event_message:
+        lines.append(f"Acknowledged by: {_escaped(event_message, 80)}")
+    elif event_message and event_message != alert.message:
         lines.append(f"Update: {_escaped(event_message, 100)}")
     return "\n".join(lines)
 
@@ -113,6 +126,49 @@ def enqueue_alert_telegram(
             event=event,
             user=user,
             defaults={"body": body},
+        )
+        queued += int(created)
+    return queued
+
+
+def enqueue_alert_telegram_acknowledgement(
+    alert: Alert,
+    *,
+    actor: User | None,
+) -> int:
+    if alert.state != AlertState.ACKNOWLEDGED:
+        return 0
+    event_message = actor.get_username() if actor is not None else "MibPulse operator"
+    body = _telegram_message(
+        alert,
+        AlertTelegramEvent.ACKNOWLEDGED,
+        event_message,
+    )
+    openings = (
+        AlertTelegramDelivery.objects.filter(
+            alert=alert,
+            event=AlertTelegramEvent.OPENED,
+            status=AlertTelegramStatus.SENT,
+            telegram_message_id__isnull=False,
+            user__is_active=True,
+        )
+        .exclude(user__telegram_chat_id__isnull=True)
+        .exclude(user__telegram_chat_id="")
+    )
+    queued = 0
+    for opening in openings.select_related("user"):
+        if not has_capability(
+            opening.user, Capability.ALERT_VIEW
+        ) or not can_access_site(opening.user, alert.site):
+            continue
+        _, created = AlertTelegramDelivery.objects.get_or_create(
+            alert=alert,
+            event=AlertTelegramEvent.ACKNOWLEDGED,
+            user=opening.user,
+            defaults={
+                "body": body,
+                "telegram_message_id": opening.telegram_message_id,
+            },
         )
         queued += int(created)
     return queued
@@ -265,6 +321,7 @@ def _record_success(
     attempt_number: int,
     *,
     now: datetime,
+    telegram_message_id: int | None = None,
 ) -> None:
     with transaction.atomic():
         delivery = AlertTelegramDelivery.objects.select_for_update().get(pk=delivery_id)
@@ -278,16 +335,18 @@ def _record_success(
         delivery.next_attempt_at = None
         delivery.lease_expires_at = None
         delivery.last_error = ""
-        delivery.save(
-            update_fields=(
-                "status",
-                "sent_at",
-                "next_attempt_at",
-                "lease_expires_at",
-                "last_error",
-                "updated_at",
-            )
-        )
+        update_fields = [
+            "status",
+            "sent_at",
+            "next_attempt_at",
+            "lease_expires_at",
+            "last_error",
+            "updated_at",
+        ]
+        if telegram_message_id is not None:
+            delivery.telegram_message_id = telegram_message_id
+            update_fields.append("telegram_message_id")
+        delivery.save(update_fields=update_fields)
 
 
 def _send_delivery(
@@ -299,6 +358,7 @@ def _send_delivery(
     delivery = AlertTelegramDelivery.objects.select_related(
         "user",
         "alert__site",
+        "alert__acknowledged_by",
     ).get(pk=delivery_id)
     if (
         delivery.status != AlertTelegramStatus.SENDING
@@ -316,10 +376,35 @@ def _send_delivery(
         return
 
     try:
-        send_telegram_message(
-            chat_id=delivery.user.telegram_chat_id,
-            text=delivery.body,
-        )
+        if delivery.event == AlertTelegramEvent.ACKNOWLEDGED:
+            if delivery.telegram_message_id is None:
+                _record_cancelled(delivery_id, attempt_number, now=now)
+                return
+            edit_telegram_alert_message(
+                chat_id=delivery.user.telegram_chat_id,
+                message_id=delivery.telegram_message_id,
+                text=delivery.body,
+            )
+            message_id = None
+        elif delivery.event == AlertTelegramEvent.OPENED:
+            if delivery.alert.state != AlertState.OPEN:
+                _record_cancelled(delivery_id, attempt_number, now=now)
+                return
+            message_id = send_telegram_alert_message(
+                chat_id=delivery.user.telegram_chat_id,
+                text=delivery.body,
+                alert_id=delivery.alert_id,
+                can_acknowledge=has_capability(
+                    delivery.user,
+                    Capability.ALERT_MANAGE,
+                ),
+            )
+        else:
+            send_telegram_message(
+                chat_id=delivery.user.telegram_chat_id,
+                text=delivery.body,
+            )
+            message_id = None
     except TelegramAPIError as error:
         _record_failure(
             delivery_id,
@@ -328,7 +413,21 @@ def _send_delivery(
             now=now,
         )
         return
-    _record_success(delivery_id, attempt_number, now=now)
+    _record_success(
+        delivery_id,
+        attempt_number,
+        now=now,
+        telegram_message_id=message_id,
+    )
+    if delivery.event == AlertTelegramEvent.OPENED:
+        alert = Alert.objects.select_related("site", "acknowledged_by").get(
+            pk=delivery.alert_id
+        )
+        if alert.state == AlertState.ACKNOWLEDGED:
+            enqueue_alert_telegram_acknowledgement(
+                alert,
+                actor=alert.acknowledged_by,
+            )
 
 
 def process_telegram_deliveries(

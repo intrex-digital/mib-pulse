@@ -21,6 +21,8 @@ const user: SessionUser = {
   canManageUsers: true,
   canViewDevices: true,
   canManageDevices: true,
+  canViewAlerts: true,
+  canManageAlerts: true,
 }
 
 beforeEach(() => {

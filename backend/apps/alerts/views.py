@@ -21,7 +21,11 @@ from apps.alerts.serializers import (
     AlertRuleWriteSerializer,
     AlertSerializer,
 )
-from apps.alerts.services import reset_alert_rule
+from apps.alerts.services import (
+    InvalidAlertTransition,
+    reset_alert_rule,
+    transition_alert,
+)
 from apps.audit.services import record_event
 
 
@@ -214,6 +218,28 @@ class AlertDetailView(APIView):
 
 
 @method_decorator(never_cache, name="dispatch")
+class AlertAcknowledgeView(APIView):
+    permission_classes = (IsAuthenticated, HasCapability)
+    required_capability = Capability.ALERT_MANAGE
+
+    def post(self, request: Request, alert_id: int) -> Response:
+        alert = _get_alert_for_user(request, alert_id)
+        try:
+            alert = transition_alert(
+                alert.pk,
+                AlertState.ACKNOWLEDGED,
+                actor=request.user,
+                message="Acknowledged from the web app.",
+            )
+        except InvalidAlertTransition:
+            return Response(
+                {"detail": "This alert can no longer be acknowledged."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(AlertSerializer(alert).data)
+
+
+@method_decorator(never_cache, name="dispatch")
 class AlertHistoryListView(APIView):
     permission_classes = (IsAuthenticated, HasCapability)
     required_capability = Capability.ALERT_VIEW
@@ -226,6 +252,7 @@ class AlertHistoryListView(APIView):
 
 __all__ = [
     "AlertDetailView",
+    "AlertAcknowledgeView",
     "AlertHistoryListView",
     "AlertListView",
     "AlertRuleDetailView",

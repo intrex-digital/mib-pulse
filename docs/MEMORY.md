@@ -45,8 +45,11 @@ site scope and alert capabilities. TASK-028 evaluates persisted poller metrics
 for device/interface status and threshold rules before acknowledging the stream
 batch, with stable-recovery debounce for link flaps. TASK-029 adds a
 transactional opened/resolved email outbox, a lease-based retry worker, scoped
-recipients, and delivery status in the alert API; Telegram delivery and trap
-evaluation remain future work.
+recipients, and delivery status in the alert API. TASK-030 adds Telegram
+account pairing and a retrying alert-delivery outbox. TASK-031 adds audited,
+site-scoped alert acknowledgements in the web app and Telegram; callbacks
+require a linked active alert manager in the originating private chat, and
+edits to delivered messages use the retryable outbox.
 
 ## Completed
 
@@ -112,10 +115,14 @@ evaluation remain future work.
   threshold alerts, sustained-duration checks and flap-safe recovery
 - TASK-029: transactional alert email outbox, site-authorized recipients,
   SMTP worker retries, and site-scoped delivery status
+- TASK-030: private Telegram account pairing, outbound polling and retryable
+  alert delivery to authorized linked users
+- TASK-031: audited web acknowledgements, Telegram callback authorization, and
+  retryable edits to sent Telegram alert messages
 
 ## Current Task
 
-TASK-030: send Telegram alerts and link Telegram accounts to users.
+TASK-032: build the complete alert list and history screen.
 
 ## Known Issues and Open Points
 
@@ -123,7 +130,7 @@ Needed before or during the MVP:
 
 - Several decisions in `DECISIONS.md` are still Proposed.
 - Other items marked *(proposed)* in the documents are not confirmed.
-- Whether the server can be reached from the internet for Telegram (TASK-030, 031).
+- Telegram bot credentials and outbound network access for live Bot API delivery.
 - Who may see client details in Telegram groups.
 - Server size is not estimated.
 - Target date for the first release.
@@ -142,16 +149,13 @@ Needed later:
 
 ## Next Step
 
-1. Configure SMTP for the deployment, then start TASK-030.
+1. Start TASK-032 and build the full alert list and history screen.
 
-All 333 backend tests pass, including the email retry, recovery, and recipient
-scope cases. Fresh SQLite migrations, Django checks, Ruff checks, and the
-production frontend build pass. SMTP is not configured in the local preview;
-email behavior was verified with Django's in-memory backend. Docker and local
-Redis/PostgreSQL services are unavailable for Compose and live
-Redis/Timescale verification. The full frontend lint command reports
-pre-existing formatting issues in `frontend/src/main.tsx` and
-`frontend/src/test/setup.ts`.
+TASK-031's 36 focused backend tests pass, including web permissions, site scope,
+Telegram callback authorization, outbox retries, and message edits. The 31
+frontend tests, Biome lint, TypeScript check, production build, Ruff checks, and
+Django migration checks pass. Telegram Bot API behavior is mocked in tests;
+live delivery still requires a bot username, token, and outbound network access.
 
 ## How to Update This File
 

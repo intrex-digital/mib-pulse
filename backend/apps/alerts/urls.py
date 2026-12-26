@@ -12,6 +12,11 @@ urlpatterns = [
         name="rule-detail",
     ),
     path("", views.AlertListView.as_view(), name="alert-list"),
+    path(
+        "<int:alert_id>/acknowledge/",
+        views.AlertAcknowledgeView.as_view(),
+        name="alert-acknowledge",
+    ),
     path("<int:alert_id>/", views.AlertDetailView.as_view(), name="alert-detail"),
     path(
         "<int:alert_id>/history/",

@@ -79,6 +79,12 @@ def test_session_endpoint_returns_role_and_capability(role: UserRole) -> None:
     assert session_user["canManageUsers"] is (role == UserRole.SUPER_ADMIN)
     assert session_user["canViewDevices"] is (role != UserRole.READ_ONLY_VIEWER)
     assert session_user["canManageDevices"] is (role == UserRole.SUPER_ADMIN)
+    assert session_user["canViewAlerts"] is (
+        role in (UserRole.SUPER_ADMIN, UserRole.NOC_LEAD, UserRole.FIBER_TECH)
+    )
+    assert session_user["canManageAlerts"] is (
+        role in (UserRole.SUPER_ADMIN, UserRole.NOC_LEAD)
+    )
 
 
 @pytest.mark.parametrize("role", list(UserRole))

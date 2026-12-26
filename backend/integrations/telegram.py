@@ -6,7 +6,14 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from django.conf import settings
 
 MAX_RESPONSE_BYTES = 1_048_576
-_METHODS = frozenset({"getUpdates", "sendMessage"})
+_METHODS = frozenset(
+    {
+        "answerCallbackQuery",
+        "editMessageText",
+        "getUpdates",
+        "sendMessage",
+    }
+)
 
 
 class TelegramAPIError(RuntimeError):
@@ -66,7 +73,7 @@ def get_telegram_updates(*, offset: int | None, timeout: int) -> list[dict[str, 
         raise ValueError("Telegram long-poll timeout must be between 1 and 50 seconds.")
     payload: dict[str, Any] = {
         "timeout": timeout,
-        "allowed_updates": ["message"],
+        "allowed_updates": ["message", "callback_query"],
     }
     if offset is not None:
         payload["offset"] = offset
@@ -96,4 +103,83 @@ def send_telegram_message(*, chat_id: str, text: str) -> None:
             "parse_mode": "HTML",
             "disable_web_page_preview": True,
         },
+    )
+
+
+def send_telegram_alert_message(
+    *,
+    chat_id: str,
+    text: str,
+    alert_id: int,
+    can_acknowledge: bool,
+) -> int:
+    if not chat_id.isdecimal() or int(chat_id) < 1:
+        raise TelegramAPIError("Telegram chat ID is invalid.")
+    if not text or len(text) > 4096:
+        raise TelegramAPIError("Telegram message length is invalid.")
+    if alert_id < 1:
+        raise ValueError("Alert IDs must be positive.")
+    payload: dict[str, Any] = {
+        "chat_id": int(chat_id),
+        "text": text,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    if can_acknowledge:
+        payload["reply_markup"] = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "Acknowledge",
+                        "callback_data": f"ack:{alert_id}",
+                    }
+                ]
+            ]
+        }
+    result = call_telegram_api("sendMessage", payload)
+    if not isinstance(result, dict):
+        raise TelegramAPIError("Telegram API returned an invalid message.")
+    message_id = result.get("message_id")
+    if (
+        not isinstance(message_id, int)
+        or isinstance(message_id, bool)
+        or message_id < 1
+    ):
+        raise TelegramAPIError("Telegram API returned an invalid message ID.")
+    return message_id
+
+
+def edit_telegram_alert_message(
+    *,
+    chat_id: str,
+    message_id: int,
+    text: str,
+) -> None:
+    if not chat_id.isdecimal() or int(chat_id) < 1:
+        raise TelegramAPIError("Telegram chat ID is invalid.")
+    if message_id < 1:
+        raise ValueError("Telegram message IDs must be positive.")
+    if not text or len(text) > 4096:
+        raise TelegramAPIError("Telegram message length is invalid.")
+    call_telegram_api(
+        "editMessageText",
+        {
+            "chat_id": int(chat_id),
+            "message_id": message_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+            "reply_markup": {"inline_keyboard": []},
+        },
+    )
+
+
+def answer_telegram_callback_query(*, callback_query_id: str, text: str) -> None:
+    if not callback_query_id or len(callback_query_id) > 256:
+        raise TelegramAPIError("Telegram callback ID is invalid.")
+    if not text or len(text) > 200:
+        raise TelegramAPIError("Telegram callback response is invalid.")
+    call_telegram_api(
+        "answerCallbackQuery",
+        {"callback_query_id": callback_query_id, "text": text},
     )
