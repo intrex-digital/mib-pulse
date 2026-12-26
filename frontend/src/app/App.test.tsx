@@ -4,10 +4,11 @@ import {
   ApiError,
   acknowledgeAlert,
   createTelegramLink,
+  getAlertHistory,
+  getAlerts,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
-  getOpenAlerts,
   getSessionUser,
   getTelegramLinkStatus,
   getUserManagementData,
@@ -23,10 +24,11 @@ vi.mock('../services/api', async (importOriginal) => {
   return {
     ...actual,
     acknowledgeAlert: vi.fn(),
+    getAlertHistory: vi.fn(),
+    getAlerts: vi.fn(),
     getDeviceHistory: vi.fn(),
     getDeviceManagementData: vi.fn(),
     getDeviceOverview: vi.fn(),
-    getOpenAlerts: vi.fn(),
     getSessionUser: vi.fn(),
     getTelegramLinkStatus: vi.fn(),
     getUserManagementData: vi.fn(),
@@ -71,7 +73,8 @@ beforeEach(() => {
   vi.mocked(getDeviceManagementData).mockResolvedValue({ devices: [], sites: [] })
   vi.mocked(getDeviceOverview).mockReset()
   vi.mocked(getDeviceHistory).mockReset()
-  vi.mocked(getOpenAlerts).mockResolvedValue([])
+  vi.mocked(getAlerts).mockResolvedValue([])
+  vi.mocked(getAlertHistory).mockResolvedValue([])
   vi.mocked(acknowledgeAlert).mockReset()
   vi.mocked(getUserManagementData).mockResolvedValue({
     users: [],
@@ -168,7 +171,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Alerts' }))
 
     expect(await screen.findByRole('heading', { name: 'No open alerts' })).toBeInTheDocument()
-    expect(getOpenAlerts).toHaveBeenCalledOnce()
+    expect(getAlerts).toHaveBeenCalledWith('open')
   })
 
   it('keeps deep-linked interface pages inside the Devices section', async () => {

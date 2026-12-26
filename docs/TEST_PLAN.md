@@ -122,6 +122,8 @@ device-communication behavior remain pending.
   disconnecting without exposing the linked chat ID
 - [x] Telegram alert recipients are limited to active linked alert viewers for
   the affected site and Super Admins; messages escape untrusted HTML
+- [x] The alert screen filters open, acknowledged and resolved alerts, lists all
+  site-authorized alerts, and displays each alert's transition history
 - [x] Telegram delivery retry exhaustion stores a sanitized error type, and
   queued delivery is cancelled when the user loses access or unlinks
 - [ ] Telegram alerts arrive with the right device and fault

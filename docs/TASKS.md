@@ -158,7 +158,7 @@ Exit: a disconnected test link raises one alert within 2 minutes.
 - [x] TASK-029 Send email alerts
 - [x] TASK-030 Send Telegram alerts and link Telegram accounts to users
 - [x] TASK-031 Add acknowledge in the web app and in Telegram
-- [ ] TASK-032 Build the alert list screen
+- [x] TASK-032 Build the alert list screen
 
 The optional Telegram bot worker uses outbound long polling, so the private,
 loopback-only deployment needs no public webhook endpoint. TASK-031 can use the
@@ -193,7 +193,8 @@ focused open-alert view in the web app. Telegram opening messages include an
 acknowledgement button; callback actions are accepted only from the linked
 active private-chat user with alert-management access to that exact sent alert.
 Acknowledgements are audited and enqueue Telegram message edits for currently
-linked recipients. TASK-032 remains the full alert list and history experience.
+linked recipients. TASK-032 adds alert status filters, an all-alerts view, and
+per-alert transition history in the web app. TASK-033 remains the live dashboard.
 
 ## Phase 5: Dashboard and release
 

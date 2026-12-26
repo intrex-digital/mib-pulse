@@ -92,6 +92,8 @@ export interface DeviceHistory {
   series: HistorySeries[]
 }
 
+export type AlertState = 'open' | 'acknowledged' | 'resolved'
+
 export interface AlertRecord {
   id: number
   title: string
@@ -100,8 +102,17 @@ export interface AlertRecord {
   deviceName: string | null
   interfaceName: string | null
   severity: string
-  state: 'open' | 'acknowledged' | 'resolved'
+  state: AlertState
   triggeredAt: string
+}
+
+export interface AlertHistoryEntry {
+  id: number
+  fromState: AlertState | ''
+  toState: AlertState
+  occurredAt: string
+  actorUsername: string | null
+  message: string
 }
 
 export interface DeviceInput {
@@ -425,7 +436,7 @@ function parseAlert(value: unknown): AlertRecord {
     (alert.deviceName !== null && typeof alert.deviceName !== 'string') ||
     (alert.interfaceName !== null && typeof alert.interfaceName !== 'string') ||
     typeof alert.severity !== 'string' ||
-    (alert.state !== 'open' && alert.state !== 'acknowledged' && alert.state !== 'resolved') ||
+    !isAlertState(alert.state) ||
     typeof alert.triggeredAt !== 'string' ||
     !Number.isFinite(Date.parse(alert.triggeredAt))
   ) {
@@ -444,12 +455,53 @@ function parseAlert(value: unknown): AlertRecord {
   }
 }
 
-export async function getOpenAlerts(): Promise<AlertRecord[]> {
-  const payload = requireRecord(await requestJson('/api/alerts/?state=open'), 'alert list')
+function isAlertState(value: unknown): value is AlertState {
+  return value === 'open' || value === 'acknowledged' || value === 'resolved'
+}
+
+function parseAlertHistoryEntry(value: unknown): AlertHistoryEntry {
+  const entry = requireRecord(value, 'alert history entry')
+  if (
+    typeof entry.id !== 'number' ||
+    !Number.isInteger(entry.id) ||
+    entry.id < 1 ||
+    (entry.fromState !== '' && !isAlertState(entry.fromState)) ||
+    !isAlertState(entry.toState) ||
+    typeof entry.occurredAt !== 'string' ||
+    !Number.isFinite(Date.parse(entry.occurredAt)) ||
+    (entry.actorUsername !== null && typeof entry.actorUsername !== 'string') ||
+    typeof entry.message !== 'string'
+  ) {
+    throw new ApiError('The server returned invalid alert history data.', 502)
+  }
+  return {
+    id: entry.id,
+    fromState: entry.fromState,
+    toState: entry.toState,
+    occurredAt: entry.occurredAt,
+    actorUsername: entry.actorUsername,
+    message: entry.message,
+  }
+}
+
+export async function getAlerts(state?: AlertState): Promise<AlertRecord[]> {
+  const query = state ? `?state=${encodeURIComponent(state)}` : ''
+  const payload = requireRecord(await requestJson(`/api/alerts/${query}`), 'alert list')
   if (!Array.isArray(payload.alerts)) {
     throw new ApiError('The server returned invalid alert list data.', 502)
   }
   return payload.alerts.map(parseAlert)
+}
+
+export async function getAlertHistory(alertId: number): Promise<AlertHistoryEntry[]> {
+  const payload = requireRecord(
+    await requestJson(`/api/alerts/${alertId}/history/`),
+    'alert history',
+  )
+  if (!Array.isArray(payload.history)) {
+    throw new ApiError('The server returned invalid alert history data.', 502)
+  }
+  return payload.history.map(parseAlertHistoryEntry)
 }
 
 export async function acknowledgeAlert(alertId: number): Promise<AlertRecord> {

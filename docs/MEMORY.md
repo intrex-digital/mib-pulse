@@ -49,7 +49,9 @@ recipients, and delivery status in the alert API. TASK-030 adds Telegram
 account pairing and a retrying alert-delivery outbox. TASK-031 adds audited,
 site-scoped alert acknowledgements in the web app and Telegram; callbacks
 require a linked active alert manager in the originating private chat, and
-edits to delivered messages use the retryable outbox.
+edits to delivered messages use the retryable outbox. TASK-032 adds web filters
+for open, acknowledged, resolved and all alerts, plus an on-demand history
+timeline with loading, retry and empty states.
 
 ## Completed
 
@@ -119,10 +121,12 @@ edits to delivered messages use the retryable outbox.
   alert delivery to authorized linked users
 - TASK-031: audited web acknowledgements, Telegram callback authorization, and
   retryable edits to sent Telegram alert messages
+- TASK-032: site-scoped alert lists with status filters, an all-alert view, and
+  per-alert transition history in the React screen
 
 ## Current Task
 
-TASK-032: build the complete alert list and history screen.
+TASK-033: build the dashboard with live updates.
 
 ## Known Issues and Open Points
 
@@ -149,13 +153,12 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-032 and build the full alert list and history screen.
+1. Start TASK-033 and build the dashboard with live updates.
 
-TASK-031's 36 focused backend tests pass, including web permissions, site scope,
-Telegram callback authorization, outbox retries, and message edits. The 31
-frontend tests, Biome lint, TypeScript check, production build, Ruff checks, and
-Django migration checks pass. Telegram Bot API behavior is mocked in tests;
-live delivery still requires a bot username, token, and outbound network access.
+TASK-032's 35 frontend tests pass, including alert-state filtering, history
+loading/retry, and acknowledgement behavior. Biome lint and the TypeScript/
+production build pass. The rebuilt Docker app is healthy and serves the updated
+frontend at `http://127.0.0.1:8080`.
 
 ## How to Update This File
 
