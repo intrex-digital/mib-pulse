@@ -698,3 +698,11 @@ export async function saveDevice(input: DeviceInput, deviceId?: number): Promise
   })
   return parseDevice(response)
 }
+
+export async function deactivateDevice(deviceId: number): Promise<void> {
+  const csrfToken = await getCsrfToken()
+  await requestJson(`/api/devices/${deviceId}/`, {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': csrfToken },
+  })
+}

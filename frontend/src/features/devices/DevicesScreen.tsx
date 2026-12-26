@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Pencil, Plus, Router, Search } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Pencil, Plus, Power, Router, Search } from 'lucide-react'
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -16,6 +16,7 @@ import {
   type DeviceManagementData,
   type DeviceOverview,
   type DeviceRecord,
+  deactivateDevice,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
@@ -74,6 +75,7 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
   const [editingDevice, setEditingDevice] = useState<DeviceRecord | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [deactivatingId, setDeactivatingId] = useState<number | null>(null)
   const [route, setRoute] = useState(getDeviceRoute)
 
   const navigateToHash = (hash: string) => {
@@ -168,6 +170,43 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
       )
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleDeactivate = async (device: DeviceRecord) => {
+    const confirmed = window.confirm(
+      `Deactivate ${device.name}? Polling will stop, but the device and its history will be preserved.`,
+    )
+    if (!confirmed) {
+      return
+    }
+    setDeactivatingId(device.id)
+    setMutationError(null)
+    setSuccessMessage(null)
+    try {
+      await deactivateDevice(device.id)
+      setData((current) => {
+        if (current === null) {
+          return current
+        }
+        return {
+          ...current,
+          devices: current.devices.map((item) =>
+            item.id === device.id ? { ...item, isActive: false } : item,
+          ),
+        }
+      })
+      setSuccessMessage(`${device.name} deactivated. You can reactivate it by editing the device.`)
+    } catch (error) {
+      setMutationError(
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'Could not deactivate this device.',
+      )
+    } finally {
+      setDeactivatingId(null)
     }
   }
 
@@ -337,6 +376,18 @@ export function DevicesScreen({ canManageDevices }: DevicesScreenProps) {
                   >
                     <Pencil aria-hidden="true" size={15} />
                     Edit
+                  </button>
+                )}
+                {canManageDevices && device.isActive && (
+                  <button
+                    aria-label={`Deactivate ${device.name}`}
+                    className="button-secondary"
+                    disabled={deactivatingId !== null}
+                    onClick={() => void handleDeactivate(device)}
+                    type="button"
+                  >
+                    <Power aria-hidden="true" size={15} />
+                    {deactivatingId === device.id ? 'Deactivating…' : 'Deactivate'}
                   </button>
                 )}
                 <button

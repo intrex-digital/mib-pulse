@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   type DeviceHistory,
   type DeviceRecord,
+  deactivateDevice,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
@@ -12,6 +13,7 @@ import { DevicesScreen } from './DevicesScreen'
 
 vi.mock('../../services/api', () => ({
   ApiError: class ApiError extends Error {},
+  deactivateDevice: vi.fn(),
   getDeviceHistory: vi.fn(),
   getDeviceManagementData: vi.fn(),
   getDeviceOverview: vi.fn(),
@@ -91,6 +93,7 @@ beforeEach(() => {
     interfaceId === undefined ? deviceHistory : interfaceHistory,
   )
   vi.mocked(saveDevice).mockReset()
+  vi.mocked(deactivateDevice).mockReset()
 })
 
 describe('DevicesScreen', () => {
@@ -170,6 +173,24 @@ describe('DevicesScreen', () => {
     const payload = vi.mocked(saveDevice).mock.calls[0][0]
     expect(payload.name).toBe('Core Router West')
     expect(payload).not.toHaveProperty('snmpCommunity')
+  })
+
+  it('deactivates a device while preserving its inventory record', async () => {
+    vi.mocked(deactivateDevice).mockResolvedValue()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<DevicesScreen canManageDevices />)
+
+    await screen.findByRole('heading', { name: 'Core Router' })
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Core Router' }))
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Deactivate Core Router? Polling will stop, but the device and its history will be preserved.',
+    )
+    expect(await screen.findByText(/Core Router deactivated/)).toBeInTheDocument()
+    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    expect(deactivateDevice).toHaveBeenCalledWith(device.id)
+    expect(screen.queryByRole('button', { name: 'Deactivate Core Router' })).not.toBeInTheDocument()
+    confirm.mockRestore()
   })
 
   it('shows inventory without add or edit controls to read-only device viewers', async () => {

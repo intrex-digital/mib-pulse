@@ -3,7 +3,7 @@ import json
 import pytest
 from apps.accounts.models import Site, User, UserRole
 from apps.audit.models import AuditEvent
-from apps.devices.models import Device
+from apps.devices.models import Device, Interface
 from cryptography.fernet import Fernet
 from django.db import connection
 from django.test import Client
@@ -204,6 +204,75 @@ def test_device_create_and_edit_encrypt_credentials_and_audit_changes(
         target_type="device",
         target_id=str(device.pk),
     ).exists()
+
+
+@pytest.mark.parametrize("role", list(UserRole))
+def test_device_deactivation_requires_manage_capability(role: UserRole) -> None:
+    site = Site.objects.create(name="North")
+    device = _device(site, name="Router", address="192.0.2.10")
+    client = _client_for_role(role, role.value)
+
+    response = client.delete(
+        reverse("devices:device-detail", args=[device.pk]),
+    )
+
+    assert response.status_code == (204 if role == UserRole.SUPER_ADMIN else 403)
+    device.refresh_from_db()
+    assert device.is_active is (role != UserRole.SUPER_ADMIN)
+
+
+def test_device_delete_deactivates_and_preserves_inventory_and_history(
+    device_encryption_key: str,
+) -> None:
+    site = Site.objects.create(name="North")
+    device = _device(site, name="Core Router", address="192.0.2.10")
+    interface = Interface.objects.create(device=device, if_index=1, name="uplink0")
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(
+        User.objects.create_user(
+            username="admin",
+            password="Strong-unique-password-512!",
+            role=UserRole.SUPER_ADMIN,
+        )
+    )
+    no_csrf = client.delete(reverse("devices:device-detail", args=[device.pk]))
+    assert no_csrf.status_code == 403
+    device.refresh_from_db()
+    assert device.is_active
+    csrf_token = _csrf_token(client)
+
+    response = client.delete(
+        reverse("devices:device-detail", args=[device.pk]),
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+
+    assert response.status_code == 204
+    device.refresh_from_db()
+    assert not device.is_active
+    assert Device.objects.filter(pk=device.pk).exists()
+    assert Interface.objects.filter(pk=interface.pk).exists()
+    assert (
+        AuditEvent.objects.filter(
+            action="device.deactivated",
+            target_type="device",
+            target_id=str(device.pk),
+        ).count()
+        == 1
+    )
+
+    repeated = client.delete(
+        reverse("devices:device-detail", args=[device.pk]),
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+    assert repeated.status_code == 204
+    assert (
+        AuditEvent.objects.filter(
+            action="device.deactivated",
+            target_type="device",
+            target_id=str(device.pk),
+        ).count()
+        == 1
+    )
 
 
 def test_v3_device_create_encrypts_all_credentials_and_returns_no_secrets(

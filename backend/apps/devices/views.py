@@ -145,7 +145,7 @@ class DeviceDetailView(APIView):
     def get_permissions(self) -> list[BasePermission]:
         self.required_capability = (
             Capability.DEVICE_MANAGE
-            if self.request.method == "PATCH"
+            if self.request.method in {"PATCH", "DELETE"}
             else Capability.DEVICE_VIEW
         )
         return super().get_permissions()
@@ -176,6 +176,21 @@ class DeviceDetailView(APIView):
                 target_label=device.name,
             )
         return Response(DeviceSerializer(device).data)
+
+    def delete(self, request: Request, device_id: int) -> Response:
+        with transaction.atomic():
+            device = self._get_device(request, device_id, for_update=True)
+            if device.is_active:
+                device.is_active = False
+                device.save(update_fields=("is_active", "updated_at"))
+                record_event(
+                    actor=request.user,
+                    action="device.deactivated",
+                    target_type="device",
+                    target_id=device.pk,
+                    target_label=device.name,
+                )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @staticmethod
     def _get_device(

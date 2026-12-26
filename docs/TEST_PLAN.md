@@ -53,8 +53,8 @@ come from `PRD.md` and are still *(proposed)*.
 
 The TASK-014 matrix tests every role/capability combination through DRF and
 checks session, user-management, admin, audit, and site-scoping access. Device
-inventory list, create, and edit behavior is tested through DRF; polling and
-device-communication behavior remain pending.
+inventory list, create, edit, and deactivation behavior is tested through DRF;
+polling and device-communication behavior remain pending.
 
 ## Devices and Discovery
 
@@ -67,6 +67,8 @@ device-communication behavior remain pending.
 - [x] Wrong v2c community strings and unresponsive targets return clear,
   sanitized errors
 - [x] A duplicate device is refused
+- [x] Device deactivation requires management access and CSRF, is audited, and
+  preserves the device and interface records for history and reactivation
 - [x] Device type and interfaces are discovered from sysObjectID and template
   OIDs; unknown types use the generic IF-MIB template
 - [x] Device detail shows discovered interfaces, and interface pages show
