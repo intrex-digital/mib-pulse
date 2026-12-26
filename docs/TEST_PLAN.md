@@ -117,11 +117,21 @@ device-communication behavior remain pending.
 - [x] Recovery resolves the alert and queues a recovery email
 - [x] A flapping link does not send repeated alerts
 - [x] Email dispatch includes the right device and fault details
+- [x] Telegram linking requires an authenticated session, creates hashed
+  single-use tokens, rejects expired and group-chat links, and supports
+  disconnecting without exposing the linked chat ID
+- [x] Telegram alert recipients are limited to active linked alert viewers for
+  the affected site and Super Admins; messages escape untrusted HTML
+- [x] Telegram delivery retry exhaustion stores a sanitized error type, and
+  queued delivery is cancelled when the user loses access or unlinks
 - [ ] Telegram alerts arrive with the right device and fault
 - [ ] Acknowledge works from the web app and Telegram, and updates the message
 - [ ] An unlinked or unauthorised Telegram user cannot acknowledge
 - [x] If email is unavailable, delivery is retried and the failure is shown
-- [ ] If Telegram is unavailable, delivery is retried and the failure is shown
+- [x] If Telegram is unavailable, delivery is retried and the failure is shown
+
+The Telegram delivery checks use a mocked Bot API. Verify real delivery only
+after configuring a bot username and token in a private test chat.
 
 ## Dashboard
 

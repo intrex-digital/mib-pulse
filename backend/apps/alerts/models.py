@@ -36,6 +36,19 @@ class AlertEmailStatus(models.TextChoices):
     FAILED = "failed", "Failed"
 
 
+class AlertTelegramEvent(models.TextChoices):
+    OPENED = "opened", "Opened"
+    RESOLVED = "resolved", "Resolved"
+
+
+class AlertTelegramStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    SENDING = "sending", "Sending"
+    SENT = "sent", "Sent"
+    FAILED = "failed", "Failed"
+    CANCELLED = "cancelled", "Cancelled"
+
+
 class AlertOperator(models.TextChoices):
     GREATER_THAN = "gt", "Greater than"
     GREATER_THAN_OR_EQUAL = "gte", "Greater than or equal"
@@ -358,5 +371,54 @@ class AlertEmailDelivery(models.Model):
             models.Index(
                 fields=("status", "next_attempt_at"),
                 name="alerts_email_due_idx",
+            )
+        ]
+
+
+class AlertTelegramDelivery(models.Model):
+    alert = models.ForeignKey(
+        Alert,
+        on_delete=models.PROTECT,
+        related_name="telegram_deliveries",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="telegram_alert_deliveries",
+        null=True,
+        blank=True,
+    )
+    event = models.CharField(max_length=8, choices=AlertTelegramEvent.choices)
+    body = models.TextField()
+    status = models.CharField(
+        max_length=9,
+        choices=AlertTelegramStatus.choices,
+        default=AlertTelegramStatus.PENDING,
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(
+        default=timezone.now,
+        null=True,
+        blank=True,
+    )
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("alert", "event", "user"),
+                name="alerts_telegram_event_user_uniq",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=("status", "next_attempt_at"),
+                name="alerts_telegram_due_idx",
             )
         ]

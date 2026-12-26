@@ -2,14 +2,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
+  createTelegramLink,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
   getSessionUser,
+  getTelegramLinkStatus,
   getUserManagementData,
   saveDevice,
   saveUser,
   signOut,
+  unlinkTelegramAccount,
 } from '../services/api'
 import App from './App'
 
@@ -21,10 +24,13 @@ vi.mock('../services/api', async (importOriginal) => {
     getDeviceManagementData: vi.fn(),
     getDeviceOverview: vi.fn(),
     getSessionUser: vi.fn(),
+    getTelegramLinkStatus: vi.fn(),
     getUserManagementData: vi.fn(),
     saveDevice: vi.fn(),
     saveUser: vi.fn(),
     signOut: vi.fn(),
+    createTelegramLink: vi.fn(),
+    unlinkTelegramAccount: vi.fn(),
   }
 })
 
@@ -46,6 +52,16 @@ beforeEach(() => {
   window.location.hash = ''
   vi.mocked(getDeviceManagementData).mockClear()
   vi.mocked(getSessionUser).mockResolvedValue(sessionUser)
+  vi.mocked(getTelegramLinkStatus).mockResolvedValue({
+    isConfigured: false,
+    isLinked: false,
+    linkedAt: null,
+  })
+  vi.mocked(createTelegramLink).mockResolvedValue({
+    linkUrl: 'https://t.me/mibpulse_test_bot?start=test-token',
+    expiresAt: '2026-01-01T00:15:00Z',
+  })
+  vi.mocked(unlinkTelegramAccount).mockResolvedValue()
   vi.mocked(getDeviceManagementData).mockResolvedValue({ devices: [], sites: [] })
   vi.mocked(getDeviceOverview).mockReset()
   vi.mocked(getDeviceHistory).mockReset()

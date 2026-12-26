@@ -18,8 +18,8 @@ task. Items marked *(proposed)* need your confirmation.
 
 ## Authentication
 
-- Every page, API and WebSocket requires login, except the login itself, approved
-  embeds and status pages, and the Telegram webhook.
+- Every page, API and WebSocket requires login, except the login itself and
+  approved embeds and status pages.
 - Passwords are stored with Django's salted hashing. Failed logins are limited.
 - Five failures for the same identifier and client within 15 minutes trigger a
   15-minute lockout; attempt records store only a keyed hash and expire after a day.
@@ -55,7 +55,9 @@ task. Items marked *(proposed)* need your confirmation.
   as enforce object-level checks.
 - Audit events are visible only to Super Admin. Record event metadata without
   credentials, secrets, tokens, or request bodies.
-- Telegram actions need a linked, active user with permission.
+- Telegram pairing is restricted to a private chat and a one-time token created
+  by the authenticated user. Bot-originated actions need a linked, active user
+  with permission.
 - High-risk changes need two-person approval once remediation is built.
 
 ## Secrets
@@ -75,6 +77,11 @@ task. Items marked *(proposed)* need your confirmation.
   Alert mail goes only to active users authorized to view alerts at that site
   and Super Admins. Alert APIs expose delivery state but not recipient addresses
   or message bodies.
+- The Telegram bot token is mounted only in the optional bot worker through
+  `secrets/telegram_bot_token`; keep it out of source control and images.
+  Telegram alerts go only to active linked users authorized to view alerts at
+  that site and Super Admins. APIs never expose Telegram chat IDs or delivery
+  message bodies.
 - Device passwords, community strings and keys are encrypted in the database.
   `DEVICE_CREDENTIAL_ENCRYPTION_KEY` is a mounted secret and is backed up
   separately from the TOTP key.
@@ -125,7 +132,8 @@ task. Items marked *(proposed)* need your confirmation.
   uses loopback-only HTTP and must not be exposed publicly.
 - Validate every request body and parameter, and allow only expected fields.
 - Limit request size and rate, especially for login, tokens and webhooks.
-- Check the Telegram webhook secret.
+- The optional Telegram worker uses outbound long polling; do not expose a
+  Telegram webhook endpoint for the private deployment.
 - Outgoing webhooks and URL probes cannot reach MibPulse's own services or
   cloud metadata addresses.
 - Embed and status page tokens are read-only, expiring and revocable, and show no

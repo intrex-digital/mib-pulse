@@ -6,6 +6,7 @@ from apps.alerts.models import (
     AlertEmailDelivery,
     AlertHistory,
     AlertRule,
+    AlertTelegramDelivery,
 )
 from apps.devices.models import Device, Interface
 
@@ -167,6 +168,31 @@ class AlertEmailDeliverySerializer(serializers.ModelSerializer):
         )
 
 
+class AlertTelegramDeliverySerializer(serializers.ModelSerializer):
+    lastError = serializers.CharField(source="last_error", read_only=True)
+    nextAttemptAt = serializers.DateTimeField(
+        source="next_attempt_at",
+        read_only=True,
+        allow_null=True,
+    )
+    sentAt = serializers.DateTimeField(
+        source="sent_at",
+        read_only=True,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = AlertTelegramDelivery
+        fields = (
+            "event",
+            "status",
+            "attempts",
+            "lastError",
+            "nextAttemptAt",
+            "sentAt",
+        )
+
+
 class AlertSerializer(serializers.ModelSerializer):
     siteId = serializers.IntegerField(source="site_id", read_only=True)
     siteName = serializers.CharField(source="site.name", read_only=True)
@@ -200,6 +226,11 @@ class AlertSerializer(serializers.ModelSerializer):
         many=True,
         read_only=True,
     )
+    telegramDeliveries = AlertTelegramDeliverySerializer(
+        source="telegram_deliveries",
+        many=True,
+        read_only=True,
+    )
 
     class Meta:
         model = Alert
@@ -222,6 +253,7 @@ class AlertSerializer(serializers.ModelSerializer):
             "acknowledgedAt",
             "resolvedAt",
             "emailDeliveries",
+            "telegramDeliveries",
         )
 
 
@@ -253,4 +285,5 @@ __all__ = [
     "AlertRuleSerializer",
     "AlertRuleWriteSerializer",
     "AlertSerializer",
+    "AlertTelegramDeliverySerializer",
 ]

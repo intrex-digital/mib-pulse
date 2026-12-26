@@ -35,6 +35,13 @@ class User(AbstractUser):
     totp_pending_expires_at = models.DateTimeField(null=True, blank=True)
     totp_last_step = models.BigIntegerField(null=True, blank=True)
     totp_recovery_code_hashes = models.JSONField(default=list, blank=True)
+    telegram_chat_id = models.CharField(
+        max_length=32,
+        blank=True,
+        null=True,
+        unique=True,
+    )
+    telegram_linked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta(AbstractUser.Meta):
         constraints = [
@@ -57,6 +64,21 @@ class User(AbstractUser):
     @property
     def totp_enabled(self) -> bool:
         return bool(self.totp_secret_encrypted)
+
+
+class TelegramLinkToken(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="telegram_link_tokens",
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("user", "created_at"))]
 
 
 class LoginAttempt(models.Model):

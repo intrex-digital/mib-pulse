@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -166,6 +167,35 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 ).strip()
 if not DEFAULT_FROM_EMAIL or "\r" in DEFAULT_FROM_EMAIL or "\n" in DEFAULT_FROM_EMAIL:
     raise ImproperlyConfigured("DEFAULT_FROM_EMAIL must be a non-empty single line.")
+
+TELEGRAM_BOT_USERNAME = (
+    os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().removeprefix("@")
+)
+if TELEGRAM_BOT_USERNAME and not re.fullmatch(
+    r"[A-Za-z0-9_]{5,32}",
+    TELEGRAM_BOT_USERNAME,
+):
+    raise ImproperlyConfigured("TELEGRAM_BOT_USERNAME is not a valid bot username.")
+TELEGRAM_BOT_TOKEN = read_optional_secret("TELEGRAM_BOT_TOKEN")
+try:
+    TELEGRAM_POLL_TIMEOUT_SECONDS = int(
+        os.environ.get("TELEGRAM_POLL_TIMEOUT_SECONDS", "20")
+    )
+    TELEGRAM_API_TIMEOUT_SECONDS = int(
+        os.environ.get("TELEGRAM_API_TIMEOUT_SECONDS", "35")
+    )
+except ValueError as error:
+    raise ImproperlyConfigured(
+        "Telegram polling and API timeouts must be integers."
+    ) from error
+if not 1 <= TELEGRAM_POLL_TIMEOUT_SECONDS <= 50:
+    raise ImproperlyConfigured(
+        "TELEGRAM_POLL_TIMEOUT_SECONDS must be between 1 and 50."
+    )
+if TELEGRAM_API_TIMEOUT_SECONDS <= TELEGRAM_POLL_TIMEOUT_SECONDS:
+    raise ImproperlyConfigured(
+        "TELEGRAM_API_TIMEOUT_SECONDS must exceed the polling timeout."
+    )
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

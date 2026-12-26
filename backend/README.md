@@ -52,6 +52,10 @@ Keep `TOTP_ENCRYPTION_KEY` stable and backed up after users enroll an
 authenticator; changing it makes stored TOTP secrets unreadable.
 Keep `DEVICE_CREDENTIAL_ENCRYPTION_KEY` stable and backed up separately;
 changing or losing it makes stored device credentials unreadable.
+Telegram account linking is enabled by setting `TELEGRAM_BOT_USERNAME`; sending
+alerts additionally requires `TELEGRAM_BOT_TOKEN_FILE` to point to a secret file
+and the `telegram` Compose profile to run `run_telegram_bot`. The local
+development server does not run the bot worker automatically.
 
 The authentication API is under `/api/auth/`: fetch `csrf/` before sending
 JSON `identifier` and `password` to `login/`, then send the returned CSRF token

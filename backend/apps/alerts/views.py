@@ -46,7 +46,7 @@ def _get_alert_for_user(request: Request, alert_id: int) -> Alert:
             "interface",
             "acknowledged_by",
             "resolved_by",
-        ).prefetch_related("email_deliveries"),
+        ).prefetch_related("email_deliveries", "telegram_deliveries"),
     )
     alert = alerts.filter(pk=alert_id).first()
     if alert is None:
@@ -194,7 +194,7 @@ class AlertListView(APIView):
                 "interface",
                 "acknowledged_by",
                 "resolved_by",
-            ).prefetch_related("email_deliveries"),
+            ).prefetch_related("email_deliveries", "telegram_deliveries"),
         )
         state = request.query_params.get("state")
         if state:

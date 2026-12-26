@@ -59,6 +59,11 @@ if (!(Test-Path secrets\device_credential_encryption_key)) {
     }
     Set-Content secrets\device_credential_encryption_key -Value $deviceCredentialKey -NoNewline -Encoding Ascii
 }
+foreach ($optionalSecret in @("email_host_password", "telegram_bot_token")) {
+    if (!(Test-Path "secrets\$optionalSecret")) {
+        New-Item -ItemType File -Path "secrets\$optionalSecret" | Out-Null
+    }
+}
 
 Set-Content secrets\postgres_password -Value $postgresPassword -NoNewline -Encoding Ascii
 Set-Content secrets\db_app_password -Value $dbAppPassword -NoNewline -Encoding Ascii
@@ -110,6 +115,12 @@ The Django signing key, TOTP and device-credential encryption keys, PostgreSQL
 passwords, PgBouncer auth list and Redis configuration are mounted from
 `secrets/`, including the durable Redis client password, which is ignored by
 Git and excluded from Docker build contexts.
+The optional email and Telegram bot secrets are also mounted from
+`secrets/email_host_password` and `secrets/telegram_bot_token`; the setup creates
+empty files when these integrations are unused. To enable Telegram, set
+`TELEGRAM_BOT_USERNAME` in `.env`, put the BotFather token in
+`secrets/telegram_bot_token`, then start the worker with
+`docker compose --env-file .env -f deploy\compose.yaml --profile telegram up --build -d`.
 Django reads `DJANGO_SECRET_KEY_FILE`, `TOTP_ENCRYPTION_KEY_FILE`,
 `DEVICE_CREDENTIAL_ENCRYPTION_KEY_FILE` and `DB_PASSWORD_FILE`;
 local development can still use their environment-variable counterparts. Keep

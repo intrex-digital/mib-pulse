@@ -58,7 +58,9 @@ Django 5.2 LTS + Django REST Framework.
 - Optional, user-enrolled TOTP with one-time recovery codes. SSO (OIDC / SAML)
   is planned for a later release.
 - Embeds: read-only, expiring tokens limited to one dashboard or map.
-- Telegram: webhook secret checked; each Telegram account linked to a user.
+- Telegram: an optional isolated worker uses outbound long polling; private-chat
+  account pairing uses a hashed, single-use 15-minute token. Alert delivery uses
+  a retrying transactional outbox and active site-authorized recipients.
 
 ## Deployment
 Docker Compose on our own server, with pinned image versions and health checks.
@@ -215,8 +217,10 @@ Scheduler → Poller → SNMP client → Device
   exposes delivery status through the site-scoped alert API without returning
   recipient addresses or message bodies. Recipients are active users with
   `alert.view` access to the affected site, plus Super Admins. SMTP credentials
-  are mounted only in the email worker. User-facing acknowledgment actions,
-  Telegram delivery, and trap evaluation remain later tasks.
+  are mounted only in the email worker. TASK-030 adds Telegram account pairing
+  and an optional outbound-long-polling bot worker, with a separate transactional
+  delivery outbox and no public webhook. User-facing acknowledgment actions and
+  trap evaluation remain later tasks.
 
 ### Alert flow
 ```

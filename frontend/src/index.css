@@ -298,7 +298,7 @@ summary {
   z-index: 60;
   top: calc(100% + 8px);
   right: 0;
-  width: min(280px, calc(100vw - 32px));
+  width: min(340px, calc(100vw - 32px));
   border: 1px solid var(--mib-border);
   border-radius: 10px;
   background: var(--mib-surface);
@@ -315,6 +315,49 @@ summary {
   color: var(--mib-muted);
   font-size: 12px;
   line-height: 18px;
+}
+
+.telegram-link-panel {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+  border-top: 1px solid var(--mib-border);
+  padding-top: 12px;
+}
+
+.telegram-link-panel h3 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.telegram-link-panel p {
+  margin: 0;
+}
+
+.telegram-link-panel a {
+  color: var(--mib-primary);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.telegram-link-panel .button-tertiary {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--mib-primary);
+  cursor: pointer;
+  margin: 0;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.telegram-link-panel .button-tertiary:hover {
+  text-decoration: underline;
+}
+
+.account-popover .telegram-link-error {
+  color: var(--mib-danger);
 }
 
 .mobile-navigation-toggle,
@@ -564,6 +607,11 @@ summary {
 
 .button-secondary:hover {
   background: var(--mib-background);
+}
+
+.telegram-link-panel .button-secondary {
+  width: 100%;
+  margin: 4px 0 0;
 }
 
 .feedback-state,

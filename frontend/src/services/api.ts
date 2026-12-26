@@ -14,6 +14,17 @@ export interface SessionUser extends UserSummary {
   canManageDevices: boolean
 }
 
+export interface TelegramLinkStatus {
+  isConfigured: boolean
+  isLinked: boolean
+  linkedAt: string | null
+}
+
+export interface TelegramLink {
+  linkUrl: string
+  expiresAt: string
+}
+
 export interface SiteOption {
   id: number
   name: string
@@ -433,6 +444,62 @@ export async function verifyLoginFactor(code: string, isRecoveryCode: boolean): 
 
 export async function signOut(): Promise<void> {
   await postJson('/api/auth/logout/', {})
+}
+
+export async function getTelegramLinkStatus(): Promise<TelegramLinkStatus> {
+  const payload = requireRecord(
+    await requestJson('/api/auth/telegram/link/'),
+    'Telegram link status',
+  )
+  if (
+    typeof payload.isConfigured !== 'boolean' ||
+    typeof payload.isLinked !== 'boolean' ||
+    (payload.linkedAt !== null &&
+      (typeof payload.linkedAt !== 'string' || !Number.isFinite(Date.parse(payload.linkedAt))))
+  ) {
+    throw new ApiError('The server returned invalid Telegram link status.', 502)
+  }
+  return {
+    isConfigured: payload.isConfigured,
+    isLinked: payload.isLinked,
+    linkedAt: payload.linkedAt,
+  }
+}
+
+export async function createTelegramLink(): Promise<TelegramLink> {
+  const payload = requireRecord(await postJson('/api/auth/telegram/link/', {}), 'Telegram link')
+  if (
+    typeof payload.linkUrl !== 'string' ||
+    typeof payload.expiresAt !== 'string' ||
+    !Number.isFinite(Date.parse(payload.expiresAt))
+  ) {
+    throw new ApiError('The server returned invalid Telegram link data.', 502)
+  }
+  let linkUrl: URL
+  try {
+    linkUrl = new URL(payload.linkUrl)
+  } catch (error) {
+    if (!(error instanceof TypeError)) {
+      throw error
+    }
+    throw new ApiError('The server returned an invalid Telegram link.', 502)
+  }
+  if (
+    linkUrl.protocol !== 'https:' ||
+    linkUrl.hostname !== 't.me' ||
+    !linkUrl.searchParams.has('start')
+  ) {
+    throw new ApiError('The server returned an invalid Telegram link.', 502)
+  }
+  return { linkUrl: linkUrl.toString(), expiresAt: payload.expiresAt }
+}
+
+export async function unlinkTelegramAccount(): Promise<void> {
+  const csrfToken = await getCsrfToken()
+  await requestJson('/api/auth/telegram/link/', {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': csrfToken },
+  })
 }
 
 export async function getUserManagementData(): Promise<UserManagementData> {

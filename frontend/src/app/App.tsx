@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { EmptyState, ErrorState, LoadingState } from '../components/FeedbackStates'
 import { ThemeProvider } from '../components/ThemeProvider'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { TelegramAccountLink } from '../features/account/TelegramAccountLink'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { DevicesScreen } from '../features/devices/DevicesScreen'
 import { UserManagementScreen } from '../features/users/UserManagementScreen'
@@ -208,6 +209,7 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
             <div className="account-popover">
               <strong>{displayName}</strong>
               <p>{user.roleLabel}</p>
+              <TelegramAccountLink />
               {signOutError && (
                 <p className="account-error" role="alert">
                   {signOutError}

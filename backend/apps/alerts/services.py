@@ -13,7 +13,9 @@ from apps.alerts.models import (
     AlertRuleEvaluation,
     AlertSeverity,
     AlertState,
+    AlertTelegramEvent,
 )
+from apps.alerts.telegram_delivery import enqueue_alert_telegram
 from apps.audit.services import record_event
 from apps.devices.models import Device, Interface
 
@@ -107,6 +109,11 @@ def create_alert(
             details={"severity": alert.severity, "state": alert.state},
         )
         enqueue_alert_email(alert, AlertEmailEvent.OPENED, event_message=message)
+        enqueue_alert_telegram(
+            alert,
+            AlertTelegramEvent.OPENED,
+            event_message=message,
+        )
         return alert, True
 
 
@@ -161,6 +168,11 @@ def transition_alert(
             enqueue_alert_email(
                 alert,
                 AlertEmailEvent.RESOLVED,
+                event_message=message,
+            )
+            enqueue_alert_telegram(
+                alert,
+                AlertTelegramEvent.RESOLVED,
                 event_message=message,
             )
         return alert

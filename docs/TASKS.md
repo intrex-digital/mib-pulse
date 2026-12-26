@@ -156,12 +156,13 @@ Exit: a disconnected test link raises one alert within 2 minutes.
 - [x] TASK-027 Create alert rules, alert states and history
 - [x] TASK-028 Raise and resolve alerts for up/down and thresholds, without repeats while a link flaps
 - [x] TASK-029 Send email alerts
-- [ ] TASK-030 Send Telegram alerts and link Telegram accounts to users
+- [x] TASK-030 Send Telegram alerts and link Telegram accounts to users
 - [ ] TASK-031 Add acknowledge in the web app and in Telegram
 - [ ] TASK-032 Build the alert list screen
 
-Note for TASK-031: a Telegram webhook needs an HTTPS address that Telegram can
-reach from the internet. If the server must stay private, use long polling instead.
+The optional Telegram bot worker uses outbound long polling, so the private,
+loopback-only deployment needs no public webhook endpoint. TASK-031 can use the
+same worker for Telegram acknowledgments.
 
 TASK-027 adds audited, site-scoped alert rule management for metric thresholds,
 with optional device/interface targets and bounded evaluation duration. Alert
@@ -181,6 +182,12 @@ TASK-029 writes opened and resolved notifications to a transactional email
 outbox. The `email-worker` sends to active users who can view alerts at the
 affected site, plus Super Admins, retries temporary failures with exponential
 backoff, and exposes delivery state without exposing recipient addresses.
+TASK-030 adds a private-chat pairing flow with hashed, single-use 15-minute
+tokens; users can link or unlink Telegram from the account menu. The optional
+`telegram-bot` worker long-polls Telegram, queues escaped opened/resolved alert
+messages only for active linked alert viewers at the affected site (plus Super
+Admins), and retries failures through a transactional outbox. Configure the bot
+username and the file-backed token secret to enable Telegram delivery.
 
 ## Phase 5: Dashboard and release
 

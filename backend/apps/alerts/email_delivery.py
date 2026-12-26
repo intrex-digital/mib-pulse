@@ -12,6 +12,11 @@ from django.utils import timezone
 
 from apps.accounts.models import User, UserRole
 from apps.accounts.permissions import ROLE_CAPABILITIES, Capability
+from apps.alerts.delivery_policy import (
+    DELIVERY_LEASE_SECONDS,
+    MAX_ATTEMPTS,
+    retry_delay,
+)
 from apps.alerts.models import (
     Alert,
     AlertEmailDelivery,
@@ -21,10 +26,6 @@ from apps.alerts.models import (
 
 LOGGER = logging.getLogger(__name__)
 
-MAX_ATTEMPTS = 5
-RETRY_BASE_SECONDS = 60
-RETRY_MAX_SECONDS = 3_600
-DELIVERY_LEASE_SECONDS = 600
 SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 
@@ -187,10 +188,7 @@ def _record_failure(
         ):
             return
         is_terminal = delivery.attempts >= MAX_ATTEMPTS
-        delay = min(
-            RETRY_BASE_SECONDS * 2 ** (delivery.attempts - 1),
-            RETRY_MAX_SECONDS,
-        )
+        delay = retry_delay(delivery.attempts)
         delivery.status = (
             AlertEmailStatus.FAILED if is_terminal else AlertEmailStatus.PENDING
         )
