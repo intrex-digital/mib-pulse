@@ -11,6 +11,7 @@ import {
   getDeviceManagementData,
   getDeviceOverview,
   getSessionUser,
+  getSystemHealth,
   getTelegramLinkStatus,
   getUserManagementData,
   saveDevice,
@@ -32,6 +33,7 @@ vi.mock('../services/api', async (importOriginal) => {
     getDeviceManagementData: vi.fn(),
     getDeviceOverview: vi.fn(),
     getSessionUser: vi.fn(),
+    getSystemHealth: vi.fn(),
     getTelegramLinkStatus: vi.fn(),
     getUserManagementData: vi.fn(),
     saveDevice: vi.fn(),
@@ -51,6 +53,7 @@ const sessionUser = {
   role: 'super_admin',
   roleLabel: 'Super Admin',
   canManageUsers: true,
+  canManageSystem: true,
   canViewDevices: true,
   canManageDevices: true,
   canViewAlerts: true,
@@ -62,6 +65,11 @@ beforeEach(() => {
   window.location.hash = ''
   vi.mocked(getDeviceManagementData).mockClear()
   vi.mocked(getSessionUser).mockResolvedValue(sessionUser)
+  vi.mocked(getSystemHealth).mockResolvedValue({
+    checkedAt: '2026-01-01T00:00:00Z',
+    overallStatus: 'healthy',
+    services: [],
+  })
   vi.mocked(getTelegramLinkStatus).mockResolvedValue({
     isConfigured: false,
     isLinked: false,
@@ -168,6 +176,26 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeInTheDocument()
   })
 
+  it('opens system health for users with the system capability', async () => {
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    fireEvent.click(screen.getByRole('link', { name: 'System health' }))
+
+    expect(await screen.findByRole('heading', { name: 'System health' })).toBeInTheDocument()
+    expect(getSystemHealth).toHaveBeenCalledOnce()
+  })
+
+  it('hides system health from users without the system capability', async () => {
+    vi.mocked(getSessionUser).mockResolvedValueOnce({
+      ...sessionUser,
+      canManageSystem: false,
+    })
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    expect(screen.queryByRole('link', { name: 'System health' })).not.toBeInTheDocument()
+  })
+
   it('opens the device inventory for users with device-view access', async () => {
     render(<App />)
     await screen.findByRole('heading', { name: 'Dashboard' })
@@ -239,6 +267,7 @@ describe('App', () => {
       role: 'read_only_viewer',
       roleLabel: 'Read-Only Viewer',
       canManageUsers: false,
+      canManageSystem: false,
       canViewDevices: false,
       canManageDevices: false,
       canViewAlerts: false,

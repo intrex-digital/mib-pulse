@@ -73,6 +73,11 @@ Docker Compose on our own server, with pinned image versions and health checks.
   production-managed secrets remain prerequisites before a public deployment.
 - Compose mounts local secret files for Django, PostgreSQL, PgBouncer and Redis;
   Django application logs are structured JSON.
+- Background workers write database heartbeats every 15 seconds. The
+  Super-Admin-only system-health API reports worker, database and Redis state;
+  stale workers are unhealthy after 60 seconds. The public `/health/ready/`
+  endpoint reveals only whole-application readiness (200/503), and an
+  independently hosted monitor should check it over the public TLS ingress.
 - Trap and flow receivers use host networking *(proposed)*, so device source
   addresses are kept.
 - Only the diagnostic worker gets raw network permission.

@@ -4,6 +4,7 @@ from threading import Event
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.alerts.email_delivery import process_alert_email_deliveries
+from apps.system_health.services import service_heartbeat
 
 
 class Command(BaseCommand):
@@ -50,11 +51,12 @@ class Command(BaseCommand):
         for signum in (signal.SIGINT, signal.SIGTERM):
             previous_handlers[signum] = signal.signal(signum, request_shutdown)
         self.stdout.write("Alert email worker started.")
-        try:
-            while not stopped.is_set():
-                process_alert_email_deliveries(limit=batch_size)
-                stopped.wait(interval)
-        finally:
-            for signum, handler in previous_handlers.items():
-                signal.signal(signum, handler)
-            self.stdout.write("Alert email worker stopped.")
+        with service_heartbeat("email-worker"):
+            try:
+                while not stopped.is_set():
+                    process_alert_email_deliveries(limit=batch_size)
+                    stopped.wait(interval)
+            finally:
+                for signum, handler in previous_handlers.items():
+                    signal.signal(signum, handler)
+                self.stdout.write("Alert email worker stopped.")

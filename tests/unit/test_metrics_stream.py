@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from workers.counters import counter_delta
+from workers.metric_consumer import READ_BLOCK_MILLISECONDS
 from workers.metrics_stream import (
     RAW_METRIC_STREAM,
     RawMetricSample,
@@ -174,6 +175,7 @@ def test_durable_redis_client_uses_mounted_password(
         assert connection["port"] == 6380
         assert connection["password"] == "secret"
         assert connection["decode_responses"]
+        assert connection["socket_timeout"] > READ_BLOCK_MILLISECONDS / 1000
     finally:
         asyncio.run(client.aclose())
 

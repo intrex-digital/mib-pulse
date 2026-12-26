@@ -10,6 +10,7 @@ from integrations.telegram import TelegramAPIError, get_telegram_updates
 from apps.accounts.telegram import handle_telegram_update
 from apps.alerts.telegram_actions import handle_telegram_callback
 from apps.alerts.telegram_delivery import process_telegram_deliveries
+from apps.system_health.services import service_heartbeat
 
 LOGGER = logging.getLogger(__name__)
 
@@ -74,44 +75,45 @@ class Command(BaseCommand):
 
         offset = None
         self.stdout.write("Telegram bot worker started using long polling.")
-        try:
-            while not stopped.is_set():
-                close_old_connections()
-                process_telegram_deliveries(limit=batch_size)
-                close_old_connections()
-                try:
-                    updates = get_telegram_updates(
-                        offset=offset,
-                        timeout=poll_timeout,
-                    )
-                except TelegramAPIError as error:
-                    LOGGER.warning(
-                        "Telegram update polling failed.",
-                        extra={"error_type": type(error).__name__},
-                    )
-                    stopped.wait(retry_interval)
-                    continue
-
-                for update in updates:
+        with service_heartbeat("telegram-bot"):
+            try:
+                while not stopped.is_set():
+                    close_old_connections()
+                    process_telegram_deliveries(limit=batch_size)
+                    close_old_connections()
                     try:
-                        if "callback_query" in update:
-                            handle_telegram_callback(update)
-                        else:
-                            handle_telegram_update(update)
+                        updates = get_telegram_updates(
+                            offset=offset,
+                            timeout=poll_timeout,
+                        )
                     except TelegramAPIError as error:
                         LOGGER.warning(
-                            "Telegram update reply failed.",
-                            extra={
-                                "error_type": type(error).__name__,
-                                "update_id": update["update_id"],
-                            },
+                            "Telegram update polling failed.",
+                            extra={"error_type": type(error).__name__},
                         )
-                        break
-                    offset = update["update_id"] + 1
-                    close_old_connections()
-                process_telegram_deliveries(limit=batch_size)
-        finally:
-            for signum, handler in previous_handlers.items():
-                signal.signal(signum, handler)
-            close_old_connections()
-            self.stdout.write("Telegram bot worker stopped.")
+                        stopped.wait(retry_interval)
+                        continue
+
+                    for update in updates:
+                        try:
+                            if "callback_query" in update:
+                                handle_telegram_callback(update)
+                            else:
+                                handle_telegram_update(update)
+                        except TelegramAPIError as error:
+                            LOGGER.warning(
+                                "Telegram update reply failed.",
+                                extra={
+                                    "error_type": type(error).__name__,
+                                    "update_id": update["update_id"],
+                                },
+                            )
+                            break
+                        offset = update["update_id"] + 1
+                        close_old_connections()
+                    process_telegram_deliveries(limit=batch_size)
+            finally:
+                for signum, handler in previous_handlers.items():
+                    signal.signal(signum, handler)
+                close_old_connections()
+                self.stdout.write("Telegram bot worker stopped.")

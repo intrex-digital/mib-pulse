@@ -56,6 +56,10 @@ TASK-033 adds a site-scoped dashboard summary API and a responsive network
 health/active-alert dashboard. It refreshes every 30 seconds while visible,
 marks device status unknown after 90 seconds without a sample, and preserves
 the last successful view when the API is unreachable.
+TASK-034 adds 15-second heartbeats with a 60-second stale threshold for
+background workers, a Super-Admin-only system health view covering workers,
+PostgreSQL and Redis, Compose worker health checks, a minimal readiness route,
+and an HTTPS probe intended to run from an independent host.
 
 ## Completed
 
@@ -129,10 +133,13 @@ the last successful view when the API is unreachable.
   per-alert transition history in the React screen
 - TASK-033: site-scoped live dashboard counts, recent active alerts, and a
   responsive React screen with 30-second refresh and connection-loss handling
+- TASK-034: background-worker heartbeats and container health checks,
+  Super-Admin service health visibility, a minimal readiness endpoint, and an
+  independently scheduled HTTPS check script
 
 ## Current Task
 
-TASK-034: monitor MibPulse's own services and add an outside server check.
+TASK-035: write `scripts/mibpulse.sh` for setup, backup, update, rollback and status.
 
 ## Known Issues and Open Points
 
@@ -159,12 +166,13 @@ Needed later:
 
 ## Next Step
 
-1. Start TASK-033 and build the dashboard with live updates.
+1. Implement TASK-035 setup, backup, update, rollback and status.
 
-TASK-032's 35 frontend tests pass, including alert-state filtering, history
-loading/retry, and acknowledgement behavior. Biome lint and the TypeScript/
-production build pass. The rebuilt Docker app is healthy and serves the updated
-frontend at `http://127.0.0.1:8080`.
+TASK-034 passed the full backend suite (367 tests) and frontend suite (43
+tests), Python and TypeScript checks, and a Docker rebuild. The local stack is
+healthy and serves the app and `/health/ready/` at
+`http://127.0.0.1:8080`. External alerting still requires a separately hosted
+scheduler and public TLS ingress.
 
 ## How to Update This File
 

@@ -6,6 +6,7 @@ import signal
 from collections.abc import Callable
 from typing import Any
 
+from apps.system_health.services import run_service_heartbeat
 from collectors.trap_receiver import (
     DEFAULT_DEVICE_REFRESH_SECONDS,
     TrapReceiver,
@@ -66,6 +67,7 @@ class Command(BaseCommand):
         redis_client = create_durable_redis_client()
         loop = asyncio.get_running_loop()
         stop_event = asyncio.Event()
+        heartbeat_task = None
         restore_handlers: dict[signal.Signals, Any] = {}
         installed_handlers: list[signal.Signals] = []
         try:
@@ -79,6 +81,9 @@ class Command(BaseCommand):
                         handled_signal,
                         self._signal_callback(loop, stop_event),
                     )
+            heartbeat_task = asyncio.create_task(
+                run_service_heartbeat("trap-receiver", stop_event)
+            )
             await TrapReceiver(
                 TrapStreamWriter(redis_client),
                 listen_address=listen_address,
@@ -86,6 +91,9 @@ class Command(BaseCommand):
                 refresh_interval_seconds=refresh_interval,
             ).run(stop_event)
         finally:
+            if heartbeat_task is not None:
+                heartbeat_task.cancel()
+                await asyncio.gather(heartbeat_task, return_exceptions=True)
             for handled_signal in installed_handlers:
                 loop.remove_signal_handler(handled_signal)
             for handled_signal, previous_handler in restore_handlers.items():

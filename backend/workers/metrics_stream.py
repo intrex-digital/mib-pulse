@@ -125,7 +125,7 @@ def create_durable_redis_client() -> Redis:
         password=read_secret("REDIS_DURABLE_PASSWORD"),
         decode_responses=True,
         socket_connect_timeout=5,
-        socket_timeout=5,
+        socket_timeout=10,
         health_check_interval=30,
     )
 

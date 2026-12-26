@@ -13,6 +13,8 @@ from workers.metric_consumer import (
 )
 from workers.metrics_stream import create_durable_redis_client
 
+from apps.system_health.services import run_service_heartbeat
+
 
 class Command(BaseCommand):
     help = "Consume Redis metric samples and persist them to TimescaleDB."
@@ -43,6 +45,7 @@ class Command(BaseCommand):
         client = create_durable_redis_client()
         loop = asyncio.get_running_loop()
         stop_event = asyncio.Event()
+        heartbeat_task = None
         restore_handlers: dict[signal.Signals, Any] = {}
         installed_handlers: list[signal.Signals] = []
         try:
@@ -56,12 +59,18 @@ class Command(BaseCommand):
                         handled_signal,
                         self._signal_callback(loop, stop_event),
                     )
+            heartbeat_task = asyncio.create_task(
+                run_service_heartbeat("metric-writer", stop_event)
+            )
             await MetricStreamConsumer(
                 client,
                 consumer_name=consumer_name,
                 batch_size=batch_size,
             ).run(stop_event)
         finally:
+            if heartbeat_task is not None:
+                heartbeat_task.cancel()
+                await asyncio.gather(heartbeat_task, return_exceptions=True)
             for handled_signal in installed_handlers:
                 loop.remove_signal_handler(handled_signal)
             for handled_signal, previous_handler in restore_handlers.items():

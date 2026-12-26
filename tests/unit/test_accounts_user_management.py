@@ -77,6 +77,7 @@ def test_session_endpoint_returns_role_and_capability(role: UserRole) -> None:
     assert session_user["role"] == role
     assert session_user["roleLabel"] == role.label
     assert session_user["canManageUsers"] is (role == UserRole.SUPER_ADMIN)
+    assert session_user["canManageSystem"] is (role == UserRole.SUPER_ADMIN)
     assert session_user["canViewDevices"] is (role != UserRole.READ_ONLY_VIEWER)
     assert session_user["canManageDevices"] is (role == UserRole.SUPER_ADMIN)
     assert session_user["canViewAlerts"] is (

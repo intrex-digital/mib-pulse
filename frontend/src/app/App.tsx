@@ -3,6 +3,7 @@ import {
   Bell,
   ChevronDown,
   Gauge,
+  HeartPulse,
   type LucideIcon,
   Map as MapIcon,
   Menu,
@@ -23,6 +24,7 @@ import { AlertsScreen } from '../features/alerts/AlertsScreen'
 import { LoginScreen } from '../features/auth/LoginScreen'
 import { DashboardScreen } from '../features/dashboard/DashboardScreen'
 import { DevicesScreen } from '../features/devices/DevicesScreen'
+import { SystemHealthScreen } from '../features/system/SystemHealthScreen'
 import { UserManagementScreen } from '../features/users/UserManagementScreen'
 import { ApiError, getSessionUser, type SessionUser, signOut } from '../services/api'
 
@@ -72,6 +74,12 @@ const usersSection: Section = {
   description: 'Manage user accounts, roles, and site access.',
   Icon: UserRound,
 }
+const systemSection: Section = {
+  id: 'system',
+  label: 'System health',
+  description: 'Monitor MibPulse services and dependencies.',
+  Icon: HeartPulse,
+}
 
 function getAvailableSections(user: SessionUser): Section[] {
   const availableSections = sections.filter((section) => {
@@ -83,7 +91,13 @@ function getAvailableSections(user: SessionUser): Section[] {
     }
     return true
   })
-  return user.canManageUsers ? [...availableSections, usersSection] : availableSections
+  if (user.canManageUsers) {
+    availableSections.push(usersSection)
+  }
+  if (user.canManageSystem) {
+    availableSections.push(systemSection)
+  }
+  return availableSections
 }
 
 function getActiveSection(user: SessionUser): Section {
@@ -320,6 +334,10 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
           ) : activeSection.id === 'users' && user.canManageUsers ? (
             <div className="dashboard-content">
               <UserManagementScreen currentUserId={user.id} />
+            </div>
+          ) : activeSection.id === 'system' && user.canManageSystem ? (
+            <div className="dashboard-content">
+              <SystemHealthScreen />
             </div>
           ) : (
             <EmptyState

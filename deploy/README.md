@@ -78,6 +78,7 @@ $cacheConfig = @(
     "appendonly no"
 ) -join "`n"
 Set-Content secrets\redis_cache.conf -Value $cacheConfig -Encoding Ascii
+Set-Content secrets\redis_cache_password -Value $redisCachePassword -NoNewline -Encoding Ascii
 
 $durableConfig = @(
     "requirepass $redisDurablePassword",
@@ -110,7 +111,9 @@ durable data.
 
 The cache Redis uses bounded memory and eviction without persistence. The
 durable Redis uses AOF persistence, a dedicated volume, and `noeviction`.
-Neither Redis nor PostgreSQL/PgBouncer publishes a host port.
+Neither Redis nor PostgreSQL/PgBouncer publishes a host port. Keep
+`secrets\redis_cache_password` synchronized with the `requirepass` in
+`secrets\redis_cache.conf`.
 The Django signing key, TOTP and device-credential encryption keys, PostgreSQL
 passwords, PgBouncer auth list and Redis configuration are mounted from
 `secrets/`, including the durable Redis client password, which is ignored by
@@ -128,6 +131,33 @@ the TOTP encryption key stable and backed up; losing or rotating it prevents
 authenticator secrets from being decrypted. Keep the device credential key
 stable and backed up separately; losing or rotating it makes stored device
 credentials unreadable.
+
+## Health monitoring
+
+The Super Admin **System health** screen shows database/Redis readiness and
+worker heartbeats. Worker heartbeats are updated every 15 seconds; a worker
+without a heartbeat in the last 60 seconds is unhealthy. The optional Telegram
+worker is shown as not configured when Telegram credentials are absent.
+Compose health checks use the same heartbeat timeout for worker containers.
+
+The proxy exposes a minimal `GET /health/ready/` endpoint for an independent
+uptime monitor. It returns `200 OK` only when Django can reach PostgreSQL and
+both Redis instances; otherwise it returns `503` with an empty body. It exposes
+no service details and should only be published through a separately
+configured TLS ingress. This Compose stack remains bound to loopback and is
+not publicly reachable.
+
+From an independent Linux host or uptime-monitor runner, set the URL and run:
+
+```sh
+MIBPULSE_HEALTH_URL=https://mibpulse.example.com/health/ready/ \
+  bash scripts/check_external.sh
+```
+
+The script requires HTTPS, accepts only the readiness path, and exits
+unsuccessfully on connection errors or a non-200 response. Schedule it on the
+external host and configure notifications there; do not run the check from the
+MibPulse server itself.
 
 Django application logs are newline-delimited JSON on standard error.
 They include a UTC timestamp, level, logger, message and safe structured

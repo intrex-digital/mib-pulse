@@ -98,6 +98,12 @@ services:
       DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
       DB_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_CACHE_HOST: redis-cache
+      REDIS_CACHE_PORT: "6379"
+      REDIS_CACHE_PASSWORD_FILE: /run/secrets/redis_cache_password
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
     volumes:
       - django_static:/app/staticfiles
     secrets:
@@ -105,8 +111,14 @@ services:
       - totp_encryption_key
       - device_credential_encryption_key
       - db_app_password
+      - redis_cache_password
+      - redis_durable_password
     depends_on:
       pgbouncer:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-durable:
         condition: service_healthy
     healthcheck:
       test:
@@ -154,6 +166,13 @@ services:
         condition: service_healthy
       redis-durable:
         condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "python", "manage.py", "check_service_health", "--service", "poller"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
     networks:
       - backend
@@ -191,6 +210,20 @@ services:
         condition: service_healthy
       redis-durable:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "manage.py",
+          "check_service_health",
+          "--service",
+          "trap-receiver",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
     networks:
       - backend
@@ -222,6 +255,20 @@ services:
         condition: service_healthy
       redis-durable:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "manage.py",
+          "check_service_health",
+          "--service",
+          "metric-writer",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
     networks:
       - backend
@@ -248,6 +295,9 @@ services:
       DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_USER: ${DB_APP_USER:?Set DB_APP_USER in .env}
       DB_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
       EMAIL_HOST: ${EMAIL_HOST:-}
       EMAIL_PORT: ${EMAIL_PORT:-587}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
@@ -259,10 +309,27 @@ services:
     secrets:
       - django_secret_key
       - db_app_password
+      - redis_durable_password
       - email_host_password
     depends_on:
       pgbouncer:
         condition: service_healthy
+      redis-durable:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "manage.py",
+          "check_service_health",
+          "--service",
+          "email-worker",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
     networks:
       - backend
@@ -286,13 +353,33 @@ services:
       TELEGRAM_BOT_TOKEN_FILE: /run/secrets/telegram_bot_token
       TELEGRAM_POLL_TIMEOUT_SECONDS: ${TELEGRAM_POLL_TIMEOUT_SECONDS:-20}
       TELEGRAM_API_TIMEOUT_SECONDS: ${TELEGRAM_API_TIMEOUT_SECONDS:-35}
+      REDIS_DURABLE_HOST: redis-durable
+      REDIS_DURABLE_PORT: "6379"
+      REDIS_DURABLE_PASSWORD_FILE: /run/secrets/redis_durable_password
     secrets:
       - django_secret_key
       - db_app_password
+      - redis_durable_password
       - telegram_bot_token
     depends_on:
       pgbouncer:
         condition: service_healthy
+      redis-durable:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "manage.py",
+          "check_service_health",
+          "--service",
+          "telegram-bot",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
     stop_grace_period: 30s
     networks:
@@ -346,6 +433,8 @@ secrets:
     file: ../secrets/redis_durable.conf
   redis_durable_password:
     file: ../secrets/redis_durable_password
+  redis_cache_password:
+    file: ../secrets/redis_cache_password
   django_secret_key:
     file: ../secrets/django_secret_key
   totp_encryption_key:

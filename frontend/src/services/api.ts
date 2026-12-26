@@ -10,10 +10,26 @@ interface UserSummary {
 
 export interface SessionUser extends UserSummary {
   canManageUsers: boolean
+  canManageSystem: boolean
   canViewDevices: boolean
   canManageDevices: boolean
   canViewAlerts: boolean
   canManageAlerts: boolean
+}
+
+export type ServiceHealthStatus = 'healthy' | 'unhealthy' | 'disabled'
+
+export interface ServiceHealthRecord {
+  name: string
+  label: string
+  status: ServiceHealthStatus
+  lastSeenAt: string | null
+}
+
+export interface SystemHealthSummary {
+  checkedAt: string
+  overallStatus: 'healthy' | 'degraded'
+  services: ServiceHealthRecord[]
 }
 
 export interface TelegramLinkStatus {
@@ -278,6 +294,7 @@ function parseSessionUser(payload: unknown): SessionUser {
     typeof user.role !== 'string' ||
     typeof user.roleLabel !== 'string' ||
     typeof user.canManageUsers !== 'boolean' ||
+    typeof user.canManageSystem !== 'boolean' ||
     typeof user.canViewDevices !== 'boolean' ||
     typeof user.canManageDevices !== 'boolean' ||
     typeof user.canViewAlerts !== 'boolean' ||
@@ -294,6 +311,7 @@ function parseSessionUser(payload: unknown): SessionUser {
     role: user.role,
     roleLabel: user.roleLabel,
     canManageUsers: user.canManageUsers,
+    canManageSystem: user.canManageSystem,
     canViewDevices: user.canViewDevices,
     canManageDevices: user.canManageDevices,
     canViewAlerts: user.canViewAlerts,
@@ -578,6 +596,44 @@ function parseAlertHistoryEntry(value: unknown): AlertHistoryEntry {
     occurredAt: entry.occurredAt,
     actorUsername: entry.actorUsername,
     message: entry.message,
+  }
+}
+
+function parseServiceHealth(value: unknown): ServiceHealthRecord {
+  const service = requireRecord(value, 'service health')
+  if (
+    typeof service.name !== 'string' ||
+    typeof service.label !== 'string' ||
+    (service.status !== 'healthy' &&
+      service.status !== 'unhealthy' &&
+      service.status !== 'disabled') ||
+    (service.lastSeenAt !== null &&
+      (typeof service.lastSeenAt !== 'string' || !Number.isFinite(Date.parse(service.lastSeenAt))))
+  ) {
+    throw new ApiError('The server returned invalid service health data.', 502)
+  }
+  return {
+    name: service.name,
+    label: service.label,
+    status: service.status,
+    lastSeenAt: service.lastSeenAt,
+  }
+}
+
+export async function getSystemHealth(): Promise<SystemHealthSummary> {
+  const health = requireRecord(await requestJson('/api/system/health/'), 'system health')
+  if (
+    typeof health.checkedAt !== 'string' ||
+    !Number.isFinite(Date.parse(health.checkedAt)) ||
+    (health.overallStatus !== 'healthy' && health.overallStatus !== 'degraded') ||
+    !Array.isArray(health.services)
+  ) {
+    throw new ApiError('The server returned invalid system health data.', 502)
+  }
+  return {
+    checkedAt: health.checkedAt,
+    overallStatus: health.overallStatus,
+    services: health.services.map(parseServiceHealth),
   }
 }
 

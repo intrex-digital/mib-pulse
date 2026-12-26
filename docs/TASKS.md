@@ -205,12 +205,20 @@ unknown. Failed refreshes keep the last successful summary visible.
 Exit: all MVP success criteria in `PRD.md` are met.
 
 - [x] TASK-033 Build the dashboard with live updates
-- [ ] TASK-034 Monitor MibPulse's own services and add an outside server check
+- [x] TASK-034 Monitor MibPulse's own services and add an outside server check
 - [ ] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
 - [ ] TASK-036 Test restoring from a backup
 - [ ] TASK-037 Load test polling and alerts with 1,000 devices
 - [ ] TASK-038 Run a security review and fix findings
 - [ ] TASK-039 Pilot on a few real devices, then release the MVP
+
+TASK-034 adds 15-second worker heartbeats with a 60-second stale threshold,
+Compose health checks for background workers, and a Super-Admin-only system
+health view for workers, PostgreSQL and both Redis instances. The anonymous
+`/health/ready/` route reports only 200/503 for independent monitoring, and
+`scripts/check_external.sh` provides a generic HTTPS check for an external
+scheduler. Configure a public TLS ingress and monitor notifications outside
+this loopback-only Compose stack.
 
 ## Phase 6: OLT and subscribers
 

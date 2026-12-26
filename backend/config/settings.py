@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.devices.apps.DevicesConfig",
     "apps.alerts.apps.AlertsConfig",
     "apps.metrics.apps.MetricsConfig",
+    "apps.system_health.apps.SystemHealthConfig",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -196,6 +197,20 @@ if TELEGRAM_API_TIMEOUT_SECONDS <= TELEGRAM_POLL_TIMEOUT_SECONDS:
     raise ImproperlyConfigured(
         "TELEGRAM_API_TIMEOUT_SECONDS must exceed the polling timeout."
     )
+
+REDIS_CACHE_HOST = os.environ.get("REDIS_CACHE_HOST", "127.0.0.1")
+REDIS_DURABLE_HOST = os.environ.get("REDIS_DURABLE_HOST", "127.0.0.1")
+REDIS_CACHE_PASSWORD = read_optional_secret("REDIS_CACHE_PASSWORD")
+REDIS_DURABLE_PASSWORD = read_optional_secret("REDIS_DURABLE_PASSWORD")
+try:
+    REDIS_CACHE_PORT = int(os.environ.get("REDIS_CACHE_PORT", "6379"))
+    REDIS_DURABLE_PORT = int(os.environ.get("REDIS_DURABLE_PORT", "6379"))
+except ValueError as error:
+    raise ImproperlyConfigured("Redis ports must be integers.") from error
+if not 1 <= REDIS_CACHE_PORT <= 65_535:
+    raise ImproperlyConfigured("REDIS_CACHE_PORT must be between 1 and 65535.")
+if not 1 <= REDIS_DURABLE_PORT <= 65_535:
+    raise ImproperlyConfigured("REDIS_DURABLE_PORT must be between 1 and 65535.")
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

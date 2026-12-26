@@ -16,10 +16,26 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.http import HttpRequest, HttpResponse
 from django.urls import include, path
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+
+
+@never_cache
+@require_GET
+def readiness_check(request: HttpRequest) -> HttpResponse:
+    from apps.system_health.services import check_critical_dependencies
+
+    if check_critical_dependencies():
+        return HttpResponse("OK", content_type="text/plain")
+    return HttpResponse(status=503)
+
 
 urlpatterns = [
+    path("health/ready/", readiness_check, name="readiness"),
     path("api/auth/", include("apps.accounts.urls")),
+    path("api/system/", include("apps.system_health.urls")),
     path("api/dashboard/", include("apps.metrics.dashboard_urls")),
     path("api/devices/", include("apps.devices.urls")),
     path("api/alerts/", include("apps.alerts.urls")),

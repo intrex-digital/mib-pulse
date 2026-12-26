@@ -5,6 +5,7 @@ import signal
 from collections.abc import Callable
 from typing import Any
 
+from apps.system_health.services import run_service_heartbeat
 from collectors.poller import (
     DEFAULT_HARDWARE_POLL_INTERVAL_SECONDS,
     DEFAULT_MAX_CONCURRENT_POLLS,
@@ -84,6 +85,7 @@ class Command(BaseCommand):
         redis_client = create_durable_redis_client()
         loop = asyncio.get_running_loop()
         stop_event = asyncio.Event()
+        heartbeat_task = None
         restore_handlers: dict[signal.Signals, Any] = {}
         installed_handlers: list[signal.Signals] = []
         for handled_signal in (signal.SIGINT, signal.SIGTERM):
@@ -97,6 +99,9 @@ class Command(BaseCommand):
                     self._signal_callback(loop, stop_event),
                 )
         try:
+            heartbeat_task = asyncio.create_task(
+                run_service_heartbeat("poller", stop_event)
+            )
             await PollerService(
                 interval_seconds=interval,
                 traffic_interval_seconds=traffic_interval,
@@ -105,6 +110,9 @@ class Command(BaseCommand):
                 sample_writer=RedisStreamWriter(redis_client),
             ).run(stop_event)
         finally:
+            if heartbeat_task is not None:
+                heartbeat_task.cancel()
+                await asyncio.gather(heartbeat_task, return_exceptions=True)
             for handled_signal in installed_handlers:
                 loop.remove_signal_handler(handled_signal)
             for handled_signal, previous_handler in restore_handlers.items():
