@@ -139,9 +139,17 @@ after configuring a bot username and token in a private test chat.
 
 ## Dashboard
 
-- [ ] Figures match the device and alert lists
-- [ ] Updates arrive without reloading
-- [ ] Losing the connection shows a banner and the time of the last data
+- [x] Dashboard device status counts distinguish online, offline and unknown,
+  and exclude inactive devices and sites the user cannot access
+- [x] Dashboard alert counts and recent alerts include only active alerts at
+  sites the user can access
+- [x] Users without device or alert view capability do not receive those summary
+  sections; users without dashboard capability are denied
+- [x] The browser refreshes dashboard data every 30 seconds and when returning
+  to a visible tab
+- [x] Losing the connection shows a banner and the time of the last successful
+  data while keeping the existing dashboard visible
+- [ ] Figures match the device and alert lists in the running Docker app
 
 ## Load and Reliability
 

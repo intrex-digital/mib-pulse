@@ -6,6 +6,7 @@ import {
   createTelegramLink,
   getAlertHistory,
   getAlerts,
+  getDashboardSummary,
   getDeviceHistory,
   getDeviceManagementData,
   getDeviceOverview,
@@ -24,6 +25,7 @@ vi.mock('../services/api', async (importOriginal) => {
   return {
     ...actual,
     acknowledgeAlert: vi.fn(),
+    getDashboardSummary: vi.fn(),
     getAlertHistory: vi.fn(),
     getAlerts: vi.fn(),
     getDeviceHistory: vi.fn(),
@@ -74,6 +76,11 @@ beforeEach(() => {
   vi.mocked(getDeviceOverview).mockReset()
   vi.mocked(getDeviceHistory).mockReset()
   vi.mocked(getAlerts).mockResolvedValue([])
+  vi.mocked(getDashboardSummary).mockResolvedValue({
+    updatedAt: '2026-01-01T00:00:00Z',
+    devices: { total: 0, online: 0, offline: 0, unknown: 0 },
+    alerts: { open: 0, acknowledged: 0, recent: [] },
+  })
   vi.mocked(getAlertHistory).mockResolvedValue([])
   vi.mocked(acknowledgeAlert).mockReset()
   vi.mocked(getUserManagementData).mockResolvedValue({
@@ -87,13 +94,18 @@ beforeEach(() => {
 })
 
 describe('App', () => {
-  it('renders the application shell and honest no-data state', async () => {
+  it('renders the application shell and live dashboard', async () => {
     render(<App />)
 
     await screen.findByRole('heading', { name: 'Dashboard' })
     expect(screen.getByText('MibPulse')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main menu' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'No network data yet' })).toBeInTheDocument()
+    expect(await screen.findByText('Active devices')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'No active devices are being monitored yet. Add devices to start collecting network health.',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Global search' })).toBeDisabled()
     expect(document.documentElement).toHaveAttribute('data-theme', 'light')
   })

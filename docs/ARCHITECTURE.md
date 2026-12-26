@@ -9,7 +9,7 @@ React + TypeScript, built with Vite.
 
 | Need | Library |
 | --- | --- |
-| Server data and polling | TanStack Query |
+| Dashboard live data | Authenticated REST summary, refreshed by the browser every 30 seconds |
 | Map editor and selection state | Zustand |
 | Large tables (ONU, IPAM) | TanStack Table |
 | Device and interface history graphs | Accessible SVG line charts; ECharts for future interactive and optical graphs |
@@ -24,7 +24,6 @@ Django 5.2 LTS + Django REST Framework.
 | Job | Runs on |
 | --- | --- |
 | REST API, admin, webhooks | Gunicorn |
-| Live updates (WebSocket / SSE) | Django Channels + Daphne |
 | Scheduled jobs (sync, backups, conflict scans) | Celery + django-celery-beat |
 | SNMP polling | Separate async Python service (`run_poller` management command) |
 | Metric sample persistence | Separate Django service (`run_metric_writer` command) |
@@ -83,14 +82,14 @@ Docker Compose on our own server, with pinned image versions and health checks.
 
 ```
 User (browser, TV wallboard)
-  ↓ HTTPS / WebSocket
-Nginx or Caddy
-  ↓                        ↓
-Django API (Gunicorn)    Channels (Daphne)
-  ↓                        ↑ live events
-PgBouncer                Redis
-  ↓                        ↑
-PostgreSQL + TimescaleDB ← Writers and correlation workers
+  ↓ HTTPS API polling (30 s while visible)
+Nginx
+  ↓
+Django API (Gunicorn)
+  ↓
+PgBouncer
+  ↓
+PostgreSQL + TimescaleDB ← Writers and alert correlation
                              ↑
                            Redis Streams
                              ↑
@@ -98,6 +97,18 @@ PostgreSQL + TimescaleDB ← Writers and correlation workers
                              ↑
           Routers · Switches · Firewalls · OLTs · ONUs · UPS
 ```
+
+### Dashboard summary
+- `GET /api/dashboard/` requires `dashboard.view`. Device and alert sections are
+  included only when the user also has the corresponding view capability and
+  contain data scoped to the user's assigned active sites.
+- Device counts include active devices at active sites. The latest `deviceUp`
+  sample is considered current for 90 seconds; missing, stale, and unsupported
+  values count as unknown, never online.
+- The summary includes counts for open and acknowledged alerts plus the five
+  most recently triggered active alerts. The browser refreshes every 30 seconds
+  while visible and refreshes when the tab becomes visible again; it keeps the
+  last successful summary on transient failures.
 
 ### Polling flow
 ```

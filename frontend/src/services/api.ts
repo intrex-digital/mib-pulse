@@ -106,6 +106,32 @@ export interface AlertRecord {
   triggeredAt: string
 }
 
+export interface DashboardAlert {
+  id: number
+  title: string
+  siteName: string
+  deviceName: string | null
+  interfaceName: string | null
+  severity: string
+  state: AlertState
+  triggeredAt: string
+}
+
+export interface DashboardSummary {
+  updatedAt: string
+  devices: {
+    total: number
+    online: number
+    offline: number
+    unknown: number
+  } | null
+  alerts: {
+    open: number
+    acknowledged: number
+    recent: DashboardAlert[]
+  } | null
+}
+
 export interface AlertHistoryEntry {
   id: number
   fromState: AlertState | ''
@@ -455,6 +481,77 @@ function parseAlert(value: unknown): AlertRecord {
   }
 }
 
+function parseDashboardAlert(value: unknown): DashboardAlert {
+  const alert = requireRecord(value, 'dashboard alert')
+  if (
+    typeof alert.id !== 'number' ||
+    !Number.isInteger(alert.id) ||
+    alert.id < 1 ||
+    typeof alert.title !== 'string' ||
+    typeof alert.siteName !== 'string' ||
+    (alert.deviceName !== null && typeof alert.deviceName !== 'string') ||
+    (alert.interfaceName !== null && typeof alert.interfaceName !== 'string') ||
+    typeof alert.severity !== 'string' ||
+    !isAlertState(alert.state) ||
+    typeof alert.triggeredAt !== 'string' ||
+    !Number.isFinite(Date.parse(alert.triggeredAt))
+  ) {
+    throw new ApiError('The server returned invalid dashboard alert data.', 502)
+  }
+  return {
+    id: alert.id,
+    title: alert.title,
+    siteName: alert.siteName,
+    deviceName: alert.deviceName,
+    interfaceName: alert.interfaceName,
+    severity: alert.severity,
+    state: alert.state,
+    triggeredAt: alert.triggeredAt,
+  }
+}
+
+function parseDashboardCount(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new ApiError(`The server returned an invalid dashboard ${label}.`, 502)
+  }
+  return value
+}
+
+function parseDashboardSummary(value: unknown): DashboardSummary {
+  const summary = requireRecord(value, 'dashboard summary')
+  if (typeof summary.updatedAt !== 'string' || !Number.isFinite(Date.parse(summary.updatedAt))) {
+    throw new ApiError('The server returned an invalid dashboard update time.', 502)
+  }
+
+  let devices: DashboardSummary['devices'] = null
+  if (summary.devices !== null) {
+    const deviceCounts = requireRecord(summary.devices, 'dashboard device summary')
+    devices = {
+      total: parseDashboardCount(deviceCounts.total, 'device total'),
+      online: parseDashboardCount(deviceCounts.online, 'online device count'),
+      offline: parseDashboardCount(deviceCounts.offline, 'offline device count'),
+      unknown: parseDashboardCount(deviceCounts.unknown, 'unknown device count'),
+    }
+    if (devices.online + devices.offline + devices.unknown !== devices.total) {
+      throw new ApiError('The server returned inconsistent dashboard device counts.', 502)
+    }
+  }
+
+  let alerts: DashboardSummary['alerts'] = null
+  if (summary.alerts !== null) {
+    const alertSummary = requireRecord(summary.alerts, 'dashboard alert summary')
+    if (!Array.isArray(alertSummary.recent)) {
+      throw new ApiError('The server returned invalid dashboard recent alerts.', 502)
+    }
+    alerts = {
+      open: parseDashboardCount(alertSummary.open, 'open alert count'),
+      acknowledged: parseDashboardCount(alertSummary.acknowledged, 'acknowledged alert count'),
+      recent: alertSummary.recent.map(parseDashboardAlert),
+    }
+  }
+  return { updatedAt: summary.updatedAt, devices, alerts }
+}
+
 function isAlertState(value: unknown): value is AlertState {
   return value === 'open' || value === 'acknowledged' || value === 'resolved'
 }
@@ -491,6 +588,10 @@ export async function getAlerts(state?: AlertState): Promise<AlertRecord[]> {
     throw new ApiError('The server returned invalid alert list data.', 502)
   }
   return payload.alerts.map(parseAlert)
+}
+
+export async function getDashboardSummary(): Promise<DashboardSummary> {
+  return parseDashboardSummary(await requestJson('/api/dashboard/'))
 }
 
 export async function getAlertHistory(alertId: number): Promise<AlertHistoryEntry[]> {

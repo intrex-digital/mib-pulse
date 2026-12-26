@@ -194,13 +194,17 @@ acknowledgement button; callback actions are accepted only from the linked
 active private-chat user with alert-management access to that exact sent alert.
 Acknowledgements are audited and enqueue Telegram message edits for currently
 linked recipients. TASK-032 adds alert status filters, an all-alerts view, and
-per-alert transition history in the web app. TASK-033 remains the live dashboard.
+per-alert transition history in the web app. TASK-033 adds the authenticated,
+site-scoped dashboard summary and a responsive health/active-alert view. The
+browser refreshes it every 30 seconds while visible and immediately on return to
+the tab; device states without a sample in the last 90 seconds are shown as
+unknown. Failed refreshes keep the last successful summary visible.
 
 ## Phase 5: Dashboard and release
 
 Exit: all MVP success criteria in `PRD.md` are met.
 
-- [ ] TASK-033 Build the dashboard with live updates
+- [x] TASK-033 Build the dashboard with live updates
 - [ ] TASK-034 Monitor MibPulse's own services and add an outside server check
 - [ ] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
 - [ ] TASK-036 Test restoring from a backup

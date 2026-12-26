@@ -532,6 +532,181 @@ summary {
   margin: 0 auto;
 }
 
+.dashboard-screen {
+  display: grid;
+  gap: 16px;
+}
+
+.dashboard-toolbar,
+.dashboard-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-toolbar > p {
+  margin: 0;
+  color: var(--mib-muted);
+  font-size: 12px;
+}
+
+.dashboard-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.dashboard-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+}
+
+.dashboard-stat-card,
+.dashboard-panel {
+  min-width: 0;
+  border: 1px solid var(--mib-border);
+  border-radius: 12px;
+  background: var(--mib-surface);
+  padding: 18px;
+}
+
+.dashboard-stat-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 11px;
+}
+
+.dashboard-stat-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  grid-row: span 2;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mib-muted) 10%, transparent);
+  color: var(--mib-muted);
+}
+
+.dashboard-stat-icon[data-tone="success"] {
+  background: color-mix(in srgb, var(--mib-success) 12%, transparent);
+  color: var(--mib-success);
+}
+
+.dashboard-stat-icon[data-tone="warning"] {
+  background: color-mix(in srgb, var(--mib-warning) 12%, transparent);
+  color: var(--mib-warning);
+}
+
+.dashboard-stat-icon[data-tone="danger"] {
+  background: color-mix(in srgb, var(--mib-danger) 12%, transparent);
+  color: var(--mib-danger);
+}
+
+.dashboard-stat-card p {
+  margin: 0;
+  color: var(--mib-muted);
+  font-size: 12px;
+}
+
+.dashboard-stat-card strong {
+  color: var(--mib-text);
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.dashboard-notice {
+  border: 1px solid color-mix(in srgb, var(--mib-info) 25%, var(--mib-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mib-info) 6%, var(--mib-surface));
+  padding: 13px 16px;
+  color: var(--mib-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.dashboard-panel-heading {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.dashboard-panel-heading h2 {
+  margin: 0;
+  color: var(--mib-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dashboard-panel-heading p,
+.dashboard-no-alerts {
+  margin: 5px 0 0;
+  color: var(--mib-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.dashboard-view-all {
+  flex: 0 0 auto;
+  color: var(--mib-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dashboard-view-all:hover {
+  text-decoration: underline;
+}
+
+.dashboard-alert-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-alert-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--mib-border);
+  padding: 13px 0;
+}
+
+.dashboard-alert-item > time {
+  color: var(--mib-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dashboard-alert-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.dashboard-alert-copy strong {
+  overflow: hidden;
+  color: var(--mib-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-alert-copy span {
+  overflow: hidden;
+  color: var(--mib-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .alert-screen,
 .alert-card-list {
   display: grid;
@@ -1994,6 +2169,33 @@ summary {
 }
 
 @media (max-width: 600px) {
+  .dashboard-toolbar,
+  .dashboard-panel-heading {
+    align-items: flex-start;
+  }
+
+  .dashboard-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-stat-card {
+    padding: 14px;
+  }
+
+  .dashboard-alert-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+
+  .dashboard-alert-item > time {
+    grid-column: 2 / -1;
+  }
+
+  .dashboard-alert-item > .alert-state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
   .device-form-grid,
   .device-card-details {
     grid-template-columns: minmax(0, 1fr);

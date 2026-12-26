@@ -21,6 +21,7 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { TelegramAccountLink } from '../features/account/TelegramAccountLink'
 import { AlertsScreen } from '../features/alerts/AlertsScreen'
 import { LoginScreen } from '../features/auth/LoginScreen'
+import { DashboardScreen } from '../features/dashboard/DashboardScreen'
 import { DevicesScreen } from '../features/devices/DevicesScreen'
 import { UserManagementScreen } from '../features/users/UserManagementScreen'
 import { ApiError, getSessionUser, type SessionUser, signOut } from '../services/api'
@@ -303,9 +304,9 @@ function AppShell({ user, onSignedOut }: { user: SessionUser; onSignedOut: () =>
 
           {sectionHasContent ? (
             <div className="dashboard-content">
-              <EmptyState
-                description="Add monitored devices and connect polling to see network health, traffic, and alerts here."
-                title="No network data yet"
+              <DashboardScreen
+                canViewAlerts={user.canViewAlerts}
+                canViewDevices={user.canViewDevices}
               />
             </div>
           ) : activeSection.id === 'devices' && user.canViewDevices ? (

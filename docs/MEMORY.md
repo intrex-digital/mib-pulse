@@ -52,6 +52,10 @@ require a linked active alert manager in the originating private chat, and
 edits to delivered messages use the retryable outbox. TASK-032 adds web filters
 for open, acknowledged, resolved and all alerts, plus an on-demand history
 timeline with loading, retry and empty states.
+TASK-033 adds a site-scoped dashboard summary API and a responsive network
+health/active-alert dashboard. It refreshes every 30 seconds while visible,
+marks device status unknown after 90 seconds without a sample, and preserves
+the last successful view when the API is unreachable.
 
 ## Completed
 
@@ -123,10 +127,12 @@ timeline with loading, retry and empty states.
   retryable edits to sent Telegram alert messages
 - TASK-032: site-scoped alert lists with status filters, an all-alert view, and
   per-alert transition history in the React screen
+- TASK-033: site-scoped live dashboard counts, recent active alerts, and a
+  responsive React screen with 30-second refresh and connection-loss handling
 
 ## Current Task
 
-TASK-033: build the dashboard with live updates.
+TASK-034: monitor MibPulse's own services and add an outside server check.
 
 ## Known Issues and Open Points
 
