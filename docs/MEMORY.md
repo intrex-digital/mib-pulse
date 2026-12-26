@@ -143,10 +143,12 @@ and are not cross-service atomic; rollback does not reverse migrations.
   independently scheduled HTTPS check script
 - TASK-035: Linux setup, protected PostgreSQL/Redis backups, fast-forward
   updates, code-only rollback, deployment status, and serialized operations
+- TASK-036: disposable-container backup/restore round-trip for PostgreSQL and
+  durable Redis, including checksum verification and isolated cleanup
 
 ## Current Task
 
-TASK-036: test restoring from a backup.
+TASK-037: load test polling and alerts with 1,000 devices.
 
 ## Known Issues and Open Points
 
@@ -173,7 +175,7 @@ Needed later:
 
 ## Next Step
 
-1. Implement TASK-036 backup restoration testing.
+1. Implement TASK-037 load testing with 1,000 devices.
 
 TASK-034 passed the full backend suite (367 tests) and frontend suite (43
 tests), Python and TypeScript checks, and a Docker rebuild. The local stack is

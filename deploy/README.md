@@ -189,6 +189,20 @@ and `secrets/` are intentionally excluded: protect and back up secrets
 separately. PostgreSQL and Redis snapshots are captured independently and are
 not one cross-service atomic point-in-time backup.
 
+Run the restore drill with:
+
+```sh
+DJANGO_SECRET_KEY=task036-test-only python -m pytest tests/integration/test_backup_restore.py -q
+```
+
+The test creates a real backup from disposable PostgreSQL and Redis containers,
+restores it into fresh containers, and checks representative database and key
+data. It uses no application data volumes or network access and removes only
+its uniquely named test containers and anonymous volumes. The Redis RDB is
+loaded into a fresh instance with AOF disabled so the snapshot is used as the
+restore source. Docker and the pinned PostgreSQL and Redis images must be
+available locally; otherwise the test skips.
+
 `update` requires a clean Git worktree, fetches the saved deployment branch
 (override with `MIBPULSE_BRANCH`), refuses non-fast-forward changes, creates a
 backup, applies migrations, rebuilds/restarts Compose, and checks container

@@ -147,7 +147,7 @@ if [[ " $* " == *" exec -T postgres sh -ec "* ]]; then
   printf 'fake postgres archive'
   exit 0
 fi
-if [[ " $* " == *" exec -T postgres pg_restore --list - "* ]]; then
+if [[ " $* " == *" exec -T postgres pg_restore --list "* ]]; then
   archive="$(cat)"
   [[ "$archive" == "fake postgres archive" ]]
   exit

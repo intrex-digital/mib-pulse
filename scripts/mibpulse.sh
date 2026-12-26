@@ -398,7 +398,7 @@ create_backup() {
   [[ -s "$BACKUP_STAGE/postgres.dump" ]] || {
     fail "PostgreSQL produced an empty backup."
   }
-  if ! compose exec -T postgres pg_restore --list - < "$BACKUP_STAGE/postgres.dump" >/dev/null; then
+  if ! compose exec -T postgres pg_restore --list < "$BACKUP_STAGE/postgres.dump" >/dev/null; then
     fail "PostgreSQL backup verification failed."
   fi
 

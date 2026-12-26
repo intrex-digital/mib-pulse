@@ -157,6 +157,9 @@ after configuring a bot username and token in a private test chat.
   view is restricted to Super Admin and does not reveal service errors
 - [x] `/health/ready/` returns only 200/503 for database/Redis readiness, and
   the external HTTPS check reports connection failures and non-200 responses
+- [x] TASK-036 creates a real backup and restores PostgreSQL and durable Redis
+  into disposable containers, verifies restored data and checksums, and
+  removes the test containers without using application data volumes
 - [ ] 1,000 devices are polled with no missed cycles for 24 hours
 - [ ] Alerts still arrive within 2 minutes under that load
 - [ ] Restarting any one service loses no queued alerts

@@ -207,7 +207,7 @@ Exit: all MVP success criteria in `PRD.md` are met.
 - [x] TASK-033 Build the dashboard with live updates
 - [x] TASK-034 Monitor MibPulse's own services and add an outside server check
 - [x] TASK-035 Write `scripts/mibpulse.sh`: setup, backup, update, rollback and status
-- [ ] TASK-036 Test restoring from a backup
+- [x] TASK-036 Test restoring from a backup
 - [ ] TASK-037 Load test polling and alerts with 1,000 devices
 - [ ] TASK-038 Run a security review and fix findings
 - [ ] TASK-039 Pilot on a few real devices, then release the MVP
@@ -227,6 +227,11 @@ data volumes already exist; an operation lock prevents overlapping changes.
 Backups exclude secrets and are not cross-service atomic. Migration changes
 must remain compatible with the prior application revision because rollback
 does not restore data or reverse migrations.
+
+TASK-036 exercises the real backup command against disposable PostgreSQL and
+Redis containers, restores both artifacts into fresh containers, verifies a
+database row, Redis key and checksums, and removes only the test containers.
+The test does not mount or modify the application data volumes.
 
 ## Phase 6: OLT and subscribers
 
