@@ -1,4 +1,4 @@
-set -eu
+set -euo pipefail
 
 APP_DB_PASSWORD="$(cat /run/secrets/db_app_password)"
 export DB_APP_PASSWORD="$APP_DB_PASSWORD"

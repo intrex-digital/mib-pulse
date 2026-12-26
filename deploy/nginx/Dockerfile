@@ -9,6 +9,7 @@ RUN npm run build
 FROM nginx:1.30.0-alpine
 
 RUN rm /etc/nginx/conf.d/default.conf
+RUN chown -R nginx:nginx /var/cache/nginx
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/site.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend-build /frontend/dist/ /usr/share/nginx/html/
