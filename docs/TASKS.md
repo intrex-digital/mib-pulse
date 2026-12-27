@@ -247,6 +247,12 @@ TASK-038 completed a read-only review of the repository and current changes.
 The reviewer reported no substantiated vulnerabilities; no fixes were
 required.
 
+TASK-039 starts with a read-only 10-device lab pilot spanning multiple vendors
+and SNMPv2c/v3. The approved device list, target addresses, and polling window
+are still required before any live polling. Follow `PILOT.md`; the MVP release
+remains blocked until all documented release gates, including the 24-hour
+load test, are verified.
+
 ## Phase 6: OLT and subscribers
 
 Needs OLT brands, models, firmware versions and the ONU count.

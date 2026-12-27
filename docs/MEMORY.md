@@ -164,6 +164,12 @@ two-minute-under-24-hour acceptance criteria remain unchecked, and no
 
 TASK-039: pilot on a few real devices, then release the MVP.
 
+The pilot runbook is in `PILOT.md` for a 10-device, multi-vendor lab across
+SNMPv2c/v3. Live polling is blocked pending the exact device/model list,
+approved lab addresses or inventory reference, and a start/end window with
+timezone. The user selected all documented release gates, so the 24-hour
+load-test criterion is required despite the earlier request to skip it.
+
 ## Known Issues and Open Points
 
 Needed before or during the MVP:
@@ -189,8 +195,8 @@ Needed later:
 
 ## Next Step
 
-1. Prepare the TASK-039 pilot with a few real devices and an approved test
-   window before any live monitoring.
+1. Obtain the approved 10-device inventory and polling window, then run the
+   read-only pilot and collect redacted evidence.
 
 TASK-034 passed the full backend suite (367 tests) and frontend suite (43
 tests), Python and TypeScript checks, and a Docker rebuild. The local stack is

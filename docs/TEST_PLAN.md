@@ -13,6 +13,8 @@ come from `PRD.md` and are still *(proposed)*.
 - **Local commands:** see `backend/README.md` and `frontend/README.md`.
 - **Lab tests:** real devices that are safe to unplug and reboot. Never test device
   changes on the production network.
+- **TASK-039 pilot:** use the [lab pilot procedure](./PILOT.md); live polling
+  requires an approved target list and an explicit, timezone-qualified window.
 - **Load test:** 1,000 simulated devices, including some slow and dead ones.
 - Use made-up client data.
 - Record each run with date, build and failures.
